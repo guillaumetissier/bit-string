@@ -6,6 +6,7 @@ A PHP library for manipulating bit strings with both mutable and immutable imple
 
 - **Two implementations**: Mutable (`BitString`) and Immutable (`BitStringImmutable`)
 - **Flexible conversion system**: Pluggable converters for different formats
+- **Sanitizers**: Remove spaces and separators from user input before converting it
 - **Bitwise operations**: AND, OR, XOR, NOT, shifts, rotations, padding
 - **Type-safe**: Full type hints and strict typing
 - **Well-tested**: Comprehensive test suite
@@ -87,6 +88,33 @@ $array = $bitsConverter->fromBitString($bits);                // [1, 0, 1, 1]
 `BitsConverter` accepts `0`, `1`, `'0'`, `'1'`, `true`, `false`, `0.0` and `1.0` as bits; any other value (`2`, `'11'`, `'abc'`, `1.5`, …) throws an `InvalidArgumentException`.
 
 The `set*()` methods (`setPrefix()`, `setWidth()`, `setWordLength()`, `setPadding()`) change the converter itself and return it. The older `with*()` methods do the same, but they are deprecated since 1.6.0: in 2.0.0, `withPrefix()`, `withWidth()`, `withWordLength()` and `withPadding()` will leave the converter unchanged and return a modified copy.
+
+### Sanitizers
+
+`BitString::fromString()` and the converters are strict: a space, a newline or a separator makes them throw. To accept formatted input, clean it first with a sanitizer:
+
+```php
+use Guillaumetissier\BitString\BitString;
+use Guillaumetissier\BitString\Converter\CodewordConverter;
+use Guillaumetissier\BitString\Converter\HexConverter;
+use Guillaumetissier\BitString\Sanitizer\BinarySanitizer;
+use Guillaumetissier\BitString\Sanitizer\CodewordSanitizer;
+use Guillaumetissier\BitString\Sanitizer\HexSanitizer;
+
+$binary = (new BinarySanitizer())->sanitize(" 1011 0101\n");  // '10110101'
+$bits = BitString::fromString($binary);
+
+$hex = (new HexSanitizer())->sanitize(' 0Xb5:ff ');          // '0xB5FF'
+$bits = (new HexConverter())->toBitString($hex);             // '1011010111111111'
+
+$codewords = (new CodewordSanitizer())->sanitize([' 1011', '01_01']); // ['1011', '0101']
+$bits = (new CodewordConverter(4))->toBitString($codewords);          // '10110101'
+
+// Custom separators (they replace the default ones)
+$binary = (new BinarySanitizer([',']))->sanitize('1011,0101'); // '10110101'
+```
+
+By default, the sanitizers remove whitespace (space, tab, `\r`, `\n`), `_`, `-`, `:` and `.`; `HexSanitizer` also writes the digits in uppercase and the prefix as `0x`. They remove nothing else: an invalid character such as `2` or the letter `O` stays in place, so the converter still throws instead of silently giving a wrong value. A separator cannot contain a character of the format (`0` or `1`, or a hexadecimal digit, `x` or `X`).
 
 ### Mutable vs Immutable
 
