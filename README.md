@@ -6,7 +6,7 @@ A PHP library for manipulating bit strings with both mutable and immutable imple
 
 - **Two implementations**: Mutable (`BitString`) and Immutable (`BitStringImmutable`)
 - **Flexible conversion system**: Pluggable converters for different formats
-- **Bitwise operations**: AND, OR, XOR, NOT, shifts, rotations
+- **Bitwise operations**: AND, OR, XOR, NOT, shifts, rotations, padding
 - **Type-safe**: Full type hints and strict typing
 - **Well-tested**: Comprehensive test suite
 
@@ -39,6 +39,7 @@ $ones = BitStringImmutable::ones(8);    // '11111111'
 
 ```php
 use Guillaumetissier\BitString\Converter\BinaryConverter;
+use Guillaumetissier\BitString\Converter\BitsConverter;
 use Guillaumetissier\BitString\Converter\HexConverter;
 use Guillaumetissier\BitString\Converter\DecimalConverter;
 use Guillaumetissier\BitString\Converter\CodewordConverter;
@@ -75,7 +76,15 @@ $cwConverter->withWordLength(4);
 $bits = $cwConverter->toBitString(['1011', '0101']);          // BitString (mutable)
 $immutable = $cwConverter->toBitStringImmutable(['1011', '0101']); // BitStringImmutable
 $codewords = $cwConverter->fromBitString($bits);              // ['1011', '0101']
+
+// Array of bits
+$bitsConverter = new BitsConverter();
+$bits = $bitsConverter->toBitString([1, 0, 1, 1]);            // BitString (mutable): '1011'
+$immutable = $bitsConverter->toBitStringImmutable([true, false]); // BitStringImmutable: '10'
+$array = $bitsConverter->fromBitString($bits);                // [1, 0, 1, 1]
 ```
+
+`BitsConverter` accepts `0`, `1`, `'0'`, `'1'`, `true`, `false`, `0.0` and `1.0` as bits; any other value (`2`, `'11'`, `'abc'`, `1.5`, …) throws an `InvalidArgumentException`.
 
 ### Mutable vs Immutable
 
@@ -138,6 +147,20 @@ $bits->flip(0);                         // Mutates: '0111'
 $bits->prepend(BitString::fromString('00'));  // Mutates: '000111'
 $bits->append(BitString::fromString('11'));   // Mutates: '00011111'
 ```
+
+### Padding
+
+```php
+// Immutable: each line starts again from '101'
+$bits = BitStringImmutable::fromString('101');
+
+$bits->pad(8);              // '00000101' (0s prepended by default)
+$bits->pad(8, false);       // '10100000' (0s appended)
+$bits->pad(3);              // '101' (length not greater than the current one: unchanged)
+$bits->pad(-1);             // '101' (unchanged)
+```
+
+`pad()` adds 0s until the bit string has the given length. With the mutable `BitString`, it pads the instance itself.
 
 ### Shifts and Rotations
 
