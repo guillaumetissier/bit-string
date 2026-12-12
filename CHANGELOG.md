@@ -5,9 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.6.0] - 2026-12-12
+
+### Added
+- `HexConverter::setPrefix()`, `DecimalConverter::setWidth()`, `CodewordConverter::setWordLength()` and `CodewordConverter::setPadding()`: they change the converter itself and return it
+
+### Deprecated
+- `HexConverter::withPrefix()`, `DecimalConverter::withWidth()`, `CodewordConverter::withWordLength()` and `CodewordConverter::withPadding()`: use the `set*()` methods instead. They still change the converter and return it (they now also trigger a silenced `E_USER_DEPRECATED`), but in 2.0.0 they will leave the converter unchanged and return a modified copy
 
 ### Changed
+- README: the converter examples use the `set*()` methods
 - Development: PHPStan upgraded from 1.x to 2.x (`phpstan/phpstan: ^2.0`); the code passes level max with no change
 
 ## [1.5.8] - 2026-12-12

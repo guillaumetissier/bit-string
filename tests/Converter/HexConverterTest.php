@@ -13,6 +13,8 @@ use PHPUnit\Framework\TestCase;
 
 class HexConverterTest extends TestCase
 {
+    use CapturesDeprecationsTrait;
+
     #[DataProvider('dataToBitString')]
     public function testToBitString(string $hex, string $expected): void
     {
@@ -114,23 +116,44 @@ class HexConverterTest extends TestCase
         yield 'with prefix and leading zeros' => [BitString::fromString('00001010'), true, '0x0A'];
     }
 
-    #[DataProvider('dataWithPrefix')]
-    public function testWithPrefix(bool $initial, ?bool $addPrefix, string $expected): void
+    #[DataProvider('dataSetPrefix')]
+    public function testSetPrefix(bool $initial, ?bool $addPrefix, string $expected): void
     {
         $converter = new HexConverter($initial);
-        $result = null === $addPrefix ? $converter->withPrefix() : $converter->withPrefix($addPrefix);
+        [$result, $deprecations] = $this->captureDeprecations(
+            static fn () => null === $addPrefix ? $converter->setPrefix() : $converter->setPrefix($addPrefix)
+        );
 
         $this->assertSame($converter, $result);
+        $this->assertSame([], $deprecations);
         $this->assertSame($expected, $converter->fromBitString(BitString::fromString('10110101')));
     }
 
-    public static function dataWithPrefix(): \Generator
+    public static function dataSetPrefix(): \Generator
     {
         yield 'default argument adds the prefix' => [false, null, '0xB5'];
         yield 'add the prefix' => [false, true, '0xB5'];
         yield 'remove the prefix' => [true, false, 'B5'];
         yield 'keep the prefix' => [true, true, '0xB5'];
         yield 'keep no prefix' => [false, false, 'B5'];
+    }
+
+    #[DataProvider('dataWithPrefix')]
+    public function testWithPrefix(bool $initial, ?bool $addPrefix, string $expected): void
+    {
+        $converter = new HexConverter($initial);
+        [$result, $deprecations] = $this->captureDeprecations(
+            static fn () => null === $addPrefix ? $converter->withPrefix() : $converter->withPrefix($addPrefix)
+        );
+
+        $this->assertSame($converter, $result);
+        $this->assertDeprecatedFor($deprecations, HexConverter::class, 'withPrefix', 'setPrefix');
+        $this->assertSame($expected, $converter->fromBitString(BitString::fromString('10110101')));
+    }
+
+    public static function dataWithPrefix(): \Generator
+    {
+        yield from self::dataSetPrefix();
     }
 
     #[DataProvider('dataRoundTrip')]
