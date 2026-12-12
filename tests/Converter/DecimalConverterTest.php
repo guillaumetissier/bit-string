@@ -7,6 +7,7 @@ namespace Guillaumetissier\BitString\Tests\Converter;
 use Guillaumetissier\BitString\BitString;
 use Guillaumetissier\BitString\BitStringImmutable;
 use Guillaumetissier\BitString\Converter\DecimalConverter;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class DecimalConverterTest extends TestCase
@@ -29,12 +30,41 @@ class DecimalConverterTest extends TestCase
         $this->assertEquals('10110101', $bits->toString());
     }
 
-    public function testFromBitString(): void
+    #[DataProvider('dataFromBitString')]
+    public function testFromBitString(string $bits, int $expected): void
     {
         $converter = new DecimalConverter();
-        $bits = BitString::fromString('10110101');
 
-        $this->assertEquals(181, $converter->fromBitString($bits));
+        $this->assertSame($expected, $converter->fromBitString(BitString::fromString($bits)));
+    }
+
+    public static function dataFromBitString(): \Generator
+    {
+        yield '0' => ['0', 0];
+        yield '1' => ['1', 1];
+        yield '8 bits' => ['10110101', 181];
+        yield 'leading zeros' => ['00000101', 5];
+        yield '100 zeros' => [str_repeat('0', 100), 0];
+        yield '2^62' => ['1'.str_repeat('0', 62), 2 ** 62];
+        yield 'PHP_INT_MAX (63 ones)' => [str_repeat('1', 63), PHP_INT_MAX];
+        yield 'PHP_INT_MAX with leading zeros (70 bits)' => [str_repeat('0', 7).str_repeat('1', 63), PHP_INT_MAX];
+    }
+
+    #[DataProvider('dataFromBitStringException')]
+    public function testFromBitStringException(string $bits): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('Bit string value is greater than PHP_INT_MAX');
+        (new DecimalConverter())->fromBitString(BitString::fromString($bits));
+    }
+
+    public static function dataFromBitStringException(): \Generator
+    {
+        yield '2^63 (PHP_INT_MAX + 1)' => ['1'.str_repeat('0', 63)];
+        yield '64 ones' => [str_repeat('1', 64)];
+        yield '2^63 with a leading zero' => ['01'.str_repeat('0', 63)];
+        yield '70 ones' => [str_repeat('1', 70)];
+        yield '1000 bits' => [str_repeat('1', 1000)];
     }
 
     public function testWithWidth(): void

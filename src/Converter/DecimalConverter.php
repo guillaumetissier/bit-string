@@ -43,10 +43,20 @@ final class DecimalConverter implements ConverterInterface
 
     /**
      * Convert a BitString to a decimal number.
+     * Leading zeros are ignored; the significant bits must fit in an int (at most 63 bits on 64-bit PHP).
+     *
+     * @throws \InvalidArgumentException If the value is greater than PHP_INT_MAX
      */
     public function fromBitString(BitStringInterface $bitString): int
     {
-        return (int) bindec($bitString->toString());
+        $binary = $bitString->toString();
+
+        // Beyond PHP_INT_MAX, bindec() returns a float and the cast to int gives a wrong value
+        if (strlen(ltrim($binary, '0')) >= PHP_INT_SIZE * 8) {
+            throw new \InvalidArgumentException(sprintf('Bit string value is greater than PHP_INT_MAX (more than %d significant bits)', PHP_INT_SIZE * 8 - 1));
+        }
+
+        return (int) bindec($binary);
     }
 
     /**
