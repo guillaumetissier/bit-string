@@ -149,17 +149,16 @@ final class BitStringImmutable extends AbstractBitString
      * @param bool $circular  Whether to perform circular shift (rotate)
      *
      * @return self New instance
+     *
+     * @throws \InvalidArgumentException If positions is negative and the shift is not circular
      */
     public function shiftLeft(int $positions, bool $circular = false): self
     {
-        $length = strlen($this->bits);
-        $positions = $positions % $length;
-
         if ($circular) {
             return $this->rotateLeft($positions);
         }
 
-        return new self(substr($this->bits, $positions).str_repeat('0', $positions));
+        return new self($this->calculateShiftLeft($positions));
     }
 
     /**
@@ -169,17 +168,16 @@ final class BitStringImmutable extends AbstractBitString
      * @param bool $circular  Whether to perform circular shift (rotate)
      *
      * @return self New instance
+     *
+     * @throws \InvalidArgumentException If positions is negative and the shift is not circular
      */
     public function shiftRight(int $positions, bool $circular = false): self
     {
-        $length = strlen($this->bits);
-        $positions = $positions % $length;
-
         if ($circular) {
             return $this->rotateRight($positions);
         }
 
-        return new self(str_repeat('0', $positions).substr($this->bits, 0, -$positions));
+        return new self($this->calculateShiftRight($positions));
     }
 
     /**

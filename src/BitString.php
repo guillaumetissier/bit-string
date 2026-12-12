@@ -156,17 +156,16 @@ final class BitString extends AbstractBitString
      * @param bool $circular  Whether to perform circular shift (rotate)
      *
      * @return self Returns $this for chaining
+     *
+     * @throws \InvalidArgumentException If positions is negative and the shift is not circular
      */
     public function shiftLeft(int $positions, bool $circular = false): self
     {
-        $length = strlen($this->bits);
-        $positions = $positions % $length;
-
         if ($circular) {
             return $this->rotateLeft($positions);
         }
 
-        $this->bits = substr($this->bits, $positions).str_repeat('0', $positions);
+        $this->bits = $this->calculateShiftLeft($positions);
 
         return $this;
     }
@@ -178,17 +177,16 @@ final class BitString extends AbstractBitString
      * @param bool $circular  Whether to perform circular shift (rotate)
      *
      * @return self Returns $this for chaining
+     *
+     * @throws \InvalidArgumentException If positions is negative and the shift is not circular
      */
     public function shiftRight(int $positions, bool $circular = false): self
     {
-        $length = strlen($this->bits);
-        $positions = $positions % $length;
-
         if ($circular) {
             return $this->rotateRight($positions);
         }
 
-        $this->bits = str_repeat('0', $positions).substr($this->bits, 0, -$positions);
+        $this->bits = $this->calculateShiftRight($positions);
 
         return $this;
     }

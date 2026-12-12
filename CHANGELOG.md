@@ -5,6 +5,35 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.1] - 2026-12-12
+
+### Fixed
+- `shiftLeft` and `shiftRight` (non circular) now fill with 0s when shifting by the length or more, instead of wrapping the positions modulo the length
+- `shiftRight(0)` (and right shifts by a multiple of the length) no longer empty the bit string
+- Negative positions for a non circular shift now throw an `InvalidArgumentException` instead of a `ValueError`
+
+## [1.5.0] - 2026-02-12
+
+### Added
+- `pad(int $length, bool $prepend = true)` in `BitStringInterface`: pads the bit string with 0s, on the left or on the right
+- `and()`, `or()` and `xor()` now accept `string` parameters in addition to `BitStringInterface`
+
+### Changed
+- Bitwise operations (`and`, `or`, `xor`, `not`) are now computed in `AbstractBitString`, shared by `BitString` and `BitStringImmutable`
+
+## [1.4.1] - 2026-02-12
+
+### Fixed
+- `BitsConverter` no longer uses `array_all()`, which is only available from PHP 8.4
+
+## [1.4.0] - 2026-02-12
+
+### Added
+- `BitsConverter`: converts an array of bits (e.g. `[1, 0, 1, 1]`) to a `BitStringInterface` and back
+
+### Changed
+- The parameter of `fromBitString()` is renamed from `$bits` to `$bitString` in `ConverterInterface` and all converters
+
 ## [1.3.1] - 2026-02-04
 
 ### Fixed

@@ -279,6 +279,42 @@ abstract class AbstractBitString implements BitStringInterface
         return $result;
     }
 
+    /**
+     * Shift the bits to the left, filling with 0s on the right.
+     * Shifting by the length or more gives all 0s.
+     *
+     * @throws \InvalidArgumentException If positions is negative
+     */
+    protected function calculateShiftLeft(int $positions): string
+    {
+        $this->assertValidShift($positions);
+
+        $length = strlen($this->bits);
+        if ($positions >= $length) {
+            return str_repeat('0', $length);
+        }
+
+        return substr($this->bits, $positions).str_repeat('0', $positions);
+    }
+
+    /**
+     * Shift the bits to the right, filling with 0s on the left.
+     * Shifting by the length or more gives all 0s.
+     *
+     * @throws \InvalidArgumentException If positions is negative
+     */
+    protected function calculateShiftRight(int $positions): string
+    {
+        $this->assertValidShift($positions);
+
+        $length = strlen($this->bits);
+        if ($positions >= $length) {
+            return str_repeat('0', $length);
+        }
+
+        return str_repeat('0', $positions).substr($this->bits, 0, $length - $positions);
+    }
+
     protected function createPaddedString(int $length, bool $prepend): string
     {
         return str_pad($this->bits, $length, '0', $prepend ? STR_PAD_LEFT : STR_PAD_RIGHT);
@@ -310,6 +346,18 @@ abstract class AbstractBitString implements BitStringInterface
             }
         } elseif (strlen($this->bits) !== $other->length()) {
             throw new \InvalidArgumentException('Bit strings must have the same length');
+        }
+    }
+
+    /**
+     * Assert that a shift amount is not negative.
+     *
+     * @throws \InvalidArgumentException
+     */
+    protected function assertValidShift(int $positions): void
+    {
+        if ($positions < 0) {
+            throw new \InvalidArgumentException('Shift positions must not be negative');
         }
     }
 
