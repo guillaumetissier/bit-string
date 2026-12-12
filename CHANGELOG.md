@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.5] - 2026-12-12
+
+### Fixed
+- `DecimalConverter::fromBitString()` now throws an `InvalidArgumentException` when the value is greater than `PHP_INT_MAX`, instead of silently returning a wrong value (e.g. 64 bits set to 1 gave `0`, and `1` followed by 63 zeros gave `PHP_INT_MIN`). Leading zeros are still accepted
+
 ## [1.5.4] - 2026-12-12
 
 ### Fixed
