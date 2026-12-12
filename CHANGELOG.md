@@ -10,6 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - GitHub Actions workflow: PHPUnit on PHP 8.1 to 8.5 (plus lowest dependencies on PHP 8.1), PHPStan and PHP CS Fixer
 
+### Changed
+- README: the "Shifts and Rotations" examples use `BitStringImmutable` (each line starts from the same value) and cover shifts by the length or more, negative positions, circular shifts and empty bit strings
+
 ### Fixed
 - `rotateLeft` and `rotateRight` (and circular shifts) on an empty bit string no longer throw a `DivisionByZeroError`: the bit string stays empty
 
