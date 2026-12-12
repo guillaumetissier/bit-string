@@ -20,7 +20,7 @@ final class HexConverter implements ConverterInterface
     /**
      * Convert a hexadecimal string to a BitString (mutable).
      *
-     * @param mixed $value Hexadecimal string (e.g., "B5" or "0xB5")
+     * @param mixed $value Hexadecimal string (e.g., "B5", "0xB5" or "0XB5"); each digit gives 4 bits, leading zeros included
      *
      * @throws \InvalidArgumentException If value is not a valid hexadecimal string
      */
@@ -32,7 +32,7 @@ final class HexConverter implements ConverterInterface
     /**
      * Convert a hexadecimal string to a BitStringImmutable.
      *
-     * @param mixed $value Hexadecimal string (e.g., "B5" or "0xB5")
+     * @param mixed $value Hexadecimal string (e.g., "B5", "0xB5" or "0XB5"); each digit gives 4 bits, leading zeros included
      *
      * @throws \InvalidArgumentException If value is not a valid hexadecimal string
      */
@@ -76,7 +76,8 @@ final class HexConverter implements ConverterInterface
             throw new \InvalidArgumentException('Value must be a string');
         }
 
-        $hex = str_starts_with($value, '0x') ? ltrim($value, '0x') : $value;
+        // Remove only the "0x" / "0X" prefix: ltrim() would also strip the leading zeros of the value
+        $hex = (str_starts_with($value, '0x') || str_starts_with($value, '0X')) ? substr($value, 2) : $value;
 
         if (!ctype_xdigit($hex)) {
             throw new \InvalidArgumentException('Invalid hexadecimal string');
