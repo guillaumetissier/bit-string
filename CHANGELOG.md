@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.8.0] - 2026-12-12
+
+### Added
+- `OctalConverter`: converts octal strings (each digit gives 3 bits, leading zeros included) to and from bit strings; the prefix `0o` / `0O` is accepted in input, and `setPrefix(true)` adds `0o` in output
+- `OctalSanitizer`: removes the separators from an octal string and writes the prefix `0O` as `0o`
+- `HexConverter` and `OctalConverter` take the prefixes they accept as an optional second constructor parameter `acceptedPrefixes` (default `['0x', '0X']` and `['0o', '0O']`), e.g. `['#']` for CSS colors or `['0o', '0O', '0']` for C-style octal; at most one prefix is removed, the longest one first, and only if digits follow it. `getAcceptedPrefixes()` returns them
+
+### Changed
+- `HexSanitizer` writes only the digits `a`-`f` in uppercase, so that a prefix such as `\x` is kept as it is; valid input gives the same result as before, an invalid character keeps its case (`'0xg1'` now gives `'0xg1'` instead of `'0xG1'`, still rejected by `HexConverter`)
+- README: documents `OctalConverter`, `OctalSanitizer` and the accepted prefixes
+
 ## [1.7.0] - 2026-12-12
 
 ### Added

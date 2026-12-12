@@ -43,9 +43,12 @@ class HexSanitizerTest extends TestCase
         yield 'underscores' => ['0xdead_beef', null, '0xDEADBEEF'];
         yield 'trailing newline' => ["b5\n", null, 'B5'];
         yield 'windows newline' => ["b5\r\n", null, 'B5'];
-        yield 'invalid digit kept' => ['0xg1', null, '0xG1'];
-        yield 'x without 0 kept' => ['xb5', null, 'XB5'];
-        yield 'double prefix kept' => ['0x0xb5', null, '0x0XB5'];
+        yield 'invalid digit kept as it is' => ['0xg1', null, '0xg1'];
+        yield 'x without 0 kept' => ['xb5', null, 'xB5'];
+        yield 'double prefix kept' => ['0x0xb5', null, '0x0xB5'];
+        yield 'prefix \\x kept' => ['\\xb5', null, '\\xB5'];
+        yield 'prefix # kept' => ['#b5ff', null, '#B5FF'];
+        yield 'invalid letters kept as they are' => ['b5zz', null, 'B5zz'];
         yield 'comma is not a default separator' => ['B5,FF', null, 'B5,FF'];
         yield 'custom separator' => ['b5,ff', [','], 'B5FF'];
         yield 'custom separators replace the default ones' => ['b5,ff 00', [','], 'B5FF 00'];

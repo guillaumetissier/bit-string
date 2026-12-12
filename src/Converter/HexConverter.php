@@ -13,14 +13,26 @@ use Guillaumetissier\BitString\BitStringInterface;
  */
 final class HexConverter implements ConverterInterface
 {
-    public function __construct(private bool $addPrefix = false)
+    use AcceptedPrefixesTrait;
+
+    public const DEFAULT_ACCEPTED_PREFIXES = ['0x', '0X'];
+
+    /**
+     * @param bool         $addPrefix        Whether fromBitString() adds the "0x" prefix
+     * @param array<mixed> $acceptedPrefixes Prefixes accepted in front of the digits by toBitString(), e.g. ['0x', '0X', '#', '$'];
+     *                                       at most one is removed, the longest one first, and only if digits follow it
+     *
+     * @throws \InvalidArgumentException If an accepted prefix is not a non-empty string
+     */
+    public function __construct(private bool $addPrefix = false, array $acceptedPrefixes = self::DEFAULT_ACCEPTED_PREFIXES)
     {
+        $this->setAcceptedPrefixes($acceptedPrefixes);
     }
 
     /**
      * Convert a hexadecimal string to a BitString (mutable).
      *
-     * @param mixed $value Hexadecimal string (e.g., "B5", "0xB5" or "0XB5"); each digit gives 4 bits, leading zeros included
+     * @param mixed $value Hexadecimal string (e.g., "B5", "0xB5" or "0XB5", or with another accepted prefix); each digit gives 4 bits, leading zeros included
      *
      * @throws \InvalidArgumentException If value is not a valid hexadecimal string
      */
@@ -32,7 +44,7 @@ final class HexConverter implements ConverterInterface
     /**
      * Convert a hexadecimal string to a BitStringImmutable.
      *
-     * @param mixed $value Hexadecimal string (e.g., "B5", "0xB5" or "0XB5"); each digit gives 4 bits, leading zeros included
+     * @param mixed $value Hexadecimal string (e.g., "B5", "0xB5" or "0XB5", or with another accepted prefix); each digit gives 4 bits, leading zeros included
      *
      * @throws \InvalidArgumentException If value is not a valid hexadecimal string
      */
@@ -94,8 +106,8 @@ final class HexConverter implements ConverterInterface
             throw new \InvalidArgumentException('Value must be a string');
         }
 
-        // Remove only the "0x" / "0X" prefix: ltrim() would also strip the leading zeros of the value
-        $hex = (str_starts_with($value, '0x') || str_starts_with($value, '0X')) ? substr($value, 2) : $value;
+        // Remove only the prefix: ltrim() would also strip the leading zeros of the value
+        $hex = $this->removePrefix($value);
 
         if (!ctype_xdigit($hex)) {
             throw new \InvalidArgumentException('Invalid hexadecimal string');
