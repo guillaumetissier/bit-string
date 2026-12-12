@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.1] - 2026-12-12
+
+### Fixed
+- `and()`, `or()` and `xor()` with a string of another length now throw `Bit strings must have the same length (4 and 2)`, like with a bit string object, instead of the unclear `Other expected string`; both messages now give the two lengths
+
+### Changed
+- `DecimalConverter::fromBitString()` documents that an empty bit string gives 0, like `'0'` (the behavior does not change; it is now tested)
+- README: example of `DecimalConverter` with an empty bit string
+
 ## [2.0.0] - 2026-12-12
 
 ### Added

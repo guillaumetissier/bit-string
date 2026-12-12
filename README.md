@@ -39,6 +39,7 @@ $ones = BitStringImmutable::ones(8);    // '11111111'
 ### Using Converters
 
 ```php
+use Guillaumetissier\BitString\BitString;
 use Guillaumetissier\BitString\Converter\BinaryConverter;
 use Guillaumetissier\BitString\Converter\BitsConverter;
 use Guillaumetissier\BitString\Converter\HexConverter;
@@ -81,6 +82,7 @@ $decConverter = new DecimalConverter();
 $bits = $decConverter->toBitString(181);                      // BitString (mutable)
 $immutable = $decConverter->toBitStringImmutable(181);        // BitStringImmutable
 $decimal = $decConverter->fromBitString($bits);               // 181
+$zero = $decConverter->fromBitString(BitString::empty());    // 0, like '0'
 
 // With fixed width
 $decConverter->setWidth(8);

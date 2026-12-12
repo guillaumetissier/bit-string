@@ -231,9 +231,9 @@ class BitStringTest extends TestCase
     }
 
     #[DataProvider('dataAndException')]
-    public function testAndException(string $a, BitStringInterface|string $b): void
+    public function testAndException(string $a, BitStringInterface|string $b, string $message): void
     {
-        $this->assertThrowsAndUnchanged(\InvalidArgumentException::class, $a, static fn (BitString $bits) => $bits->and($b));
+        $this->assertThrowsAndUnchanged(\InvalidArgumentException::class, $a, static fn (BitString $bits) => $bits->and($b), $message);
     }
 
     public static function dataAndException(): \Generator
@@ -261,9 +261,9 @@ class BitStringTest extends TestCase
     }
 
     #[DataProvider('dataOrException')]
-    public function testOrException(string $a, BitStringInterface|string $b): void
+    public function testOrException(string $a, BitStringInterface|string $b, string $message): void
     {
-        $this->assertThrowsAndUnchanged(\InvalidArgumentException::class, $a, static fn (BitString $bits) => $bits->or($b));
+        $this->assertThrowsAndUnchanged(\InvalidArgumentException::class, $a, static fn (BitString $bits) => $bits->or($b), $message);
     }
 
     public static function dataOrException(): \Generator
@@ -291,9 +291,9 @@ class BitStringTest extends TestCase
     }
 
     #[DataProvider('dataXorException')]
-    public function testXorException(string $a, BitStringInterface|string $b): void
+    public function testXorException(string $a, BitStringInterface|string $b, string $message): void
     {
-        $this->assertThrowsAndUnchanged(\InvalidArgumentException::class, $a, static fn (BitString $bits) => $bits->xor($b));
+        $this->assertThrowsAndUnchanged(\InvalidArgumentException::class, $a, static fn (BitString $bits) => $bits->xor($b), $message);
     }
 
     public static function dataXorException(): \Generator
@@ -671,8 +671,9 @@ class BitStringTest extends TestCase
      *
      * @param class-string<\Throwable>   $exception
      * @param callable(BitString): mixed $operation
+     * @param string|null                $message   Expected message, if it must be checked
      */
-    private function assertThrowsAndUnchanged(string $exception, string $bits, callable $operation): void
+    private function assertThrowsAndUnchanged(string $exception, string $bits, callable $operation, ?string $message = null): void
     {
         $bitString = BitString::fromString($bits);
 
@@ -680,6 +681,9 @@ class BitStringTest extends TestCase
             $operation($bitString);
         } catch (\Throwable $e) {
             $this->assertInstanceOf($exception, $e);
+            if (null !== $message) {
+                $this->assertSame($message, $e->getMessage());
+            }
             $this->assertSame($bits, $bitString->toString());
 
             return;
