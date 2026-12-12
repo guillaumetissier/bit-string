@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - README: the `use` statements now give the real namespace (`Guillaumetissier\BitString\...` instead of `BitString\...`), the `BitSt:empty()` typo is fixed, and the "Bitwise Operations" examples use `BitStringImmutable` so that each line starts from the same value (with the mutable `BitString`, the `or`, `xor` and `not` results shown were wrong)
+- README: documents `BitsConverter` (with the accepted bit values) and `pad()`
 
 ## [1.5.7] - 2026-12-12
 
