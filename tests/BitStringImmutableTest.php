@@ -364,20 +364,23 @@ class BitStringImmutableTest extends TestCase
     }
 
     #[DataProvider('dataAndException')]
-    public function testAndException(string $a, BitStringImmutable|string $b): void
+    public function testAndException(string $a, BitStringImmutable|string $b, string $message): void
     {
         $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage($message);
         BitStringImmutable::fromString($a)->and($b);
     }
 
     public static function dataAndException(): \Generator
     {
-        yield 'shorter bit string' => ['1100', BitStringImmutable::fromString('10')];
-        yield 'longer bit string' => ['1100', BitStringImmutable::fromString('11001')];
-        yield 'empty and 1 bit' => ['', BitStringImmutable::fromString('1')];
-        yield 'shorter string' => ['1100', '10'];
-        yield 'invalid string' => ['1100', '1a10'];
-        yield 'same length string with trailing newline' => ['1100', "110\n"];
+        yield 'shorter bit string' => ['1100', BitStringImmutable::fromString('10'), 'Bit strings must have the same length (4 and 2)'];
+        yield 'longer bit string' => ['1100', BitStringImmutable::fromString('11001'), 'Bit strings must have the same length (4 and 5)'];
+        yield 'empty and 1 bit' => ['', BitStringImmutable::fromString('1'), 'Bit strings must have the same length (0 and 1)'];
+        yield 'shorter string' => ['1100', '10', 'Bit strings must have the same length (4 and 2)'];
+        yield 'longer string' => ['1100', '110011', 'Bit strings must have the same length (4 and 6)'];
+        yield 'empty and 1-bit string' => ['', '1', 'Bit strings must have the same length (0 and 1)'];
+        yield 'invalid string' => ['1100', '1a10', 'Binary string must contain only 0 and 1'];
+        yield 'same length string with trailing newline' => ['1100', "110\n", 'Binary string must contain only 0 and 1'];
     }
 
     #[DataProvider('dataOr')]
@@ -409,9 +412,10 @@ class BitStringImmutableTest extends TestCase
     }
 
     #[DataProvider('dataOrException')]
-    public function testOrException(string $a, BitStringImmutable|string $b): void
+    public function testOrException(string $a, BitStringImmutable|string $b, string $message): void
     {
         $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage($message);
         BitStringImmutable::fromString($a)->or($b);
     }
 
@@ -449,9 +453,10 @@ class BitStringImmutableTest extends TestCase
     }
 
     #[DataProvider('dataXorException')]
-    public function testXorException(string $a, BitStringImmutable|string $b): void
+    public function testXorException(string $a, BitStringImmutable|string $b, string $message): void
     {
         $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage($message);
         BitStringImmutable::fromString($a)->xor($b);
     }
 

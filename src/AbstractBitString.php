@@ -375,7 +375,7 @@ abstract class AbstractBitString implements BitStringInterface
     }
 
     /**
-     * Assert that another BitString has the same length.
+     * Assert that another bit string (object or string) has the same length.
      *
      * @throws \InvalidArgumentException
      */
@@ -383,10 +383,10 @@ abstract class AbstractBitString implements BitStringInterface
     {
         if (is_string($other)) {
             if (strlen($this->bits) !== strlen($other)) {
-                throw new \InvalidArgumentException('Other expected string');
+                throw new \InvalidArgumentException(sprintf('Bit strings must have the same length (%d and %d)', strlen($this->bits), strlen($other)));
             }
         } elseif (strlen($this->bits) !== $other->length()) {
-            throw new \InvalidArgumentException('Bit strings must have the same length');
+            throw new \InvalidArgumentException(sprintf('Bit strings must have the same length (%d and %d)', strlen($this->bits), $other->length()));
         }
     }
 

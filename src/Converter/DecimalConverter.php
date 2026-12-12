@@ -44,6 +44,7 @@ final class DecimalConverter implements ConverterInterface
     /**
      * Convert a BitString to a decimal number.
      * Leading zeros are ignored; the significant bits must fit in an int (at most 63 bits on 64-bit PHP).
+     * An empty bit string has no significant bit and gives 0, like "0".
      *
      * @throws \InvalidArgumentException If the value is greater than PHP_INT_MAX
      */

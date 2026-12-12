@@ -95,6 +95,7 @@ class DecimalConverterTest extends TestCase
 
     public static function dataFromBitString(): \Generator
     {
+        yield 'empty' => ['', 0];
         yield '0' => ['0', 0];
         yield '1' => ['1', 1];
         yield '8 bits' => ['10110101', 181];
