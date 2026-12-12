@@ -6,102 +6,91 @@ namespace Guillaumetissier\BitString\Tests\Converter;
 
 use Guillaumetissier\BitString\BitString;
 use Guillaumetissier\BitString\BitStringImmutable;
+use Guillaumetissier\BitString\BitStringInterface;
 use Guillaumetissier\BitString\Converter\BinaryConverter;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class BinaryConverterTest extends TestCase
 {
-    public function testToBitString(): void
+    #[DataProvider('dataToBitString')]
+    public function testToBitString(string $binary): void
     {
         $converter = new BinaryConverter();
-        $bits = $converter->toBitString('10110101');
+        $bits = $converter->toBitString($binary);
 
         $this->assertInstanceOf(BitString::class, $bits);
-        $this->assertEquals('10110101', $bits->toString());
+        $this->assertSame($binary, $bits->toString());
+        $this->assertSame($binary, $converter->fromBitString($bits));
     }
 
-    public function testToBitStringImmutable(): void
+    public static function dataToBitString(): \Generator
+    {
+        yield 'empty' => [''];
+        yield '1 bit 0' => ['0'];
+        yield '1 bit 1' => ['1'];
+        yield '8 bits' => ['10110101'];
+        yield '200 bits' => [str_repeat('10', 100)];
+    }
+
+    #[DataProvider('dataToBitStringImmutable')]
+    public function testToBitStringImmutable(string $binary): void
     {
         $converter = new BinaryConverter();
-        $bits = $converter->toBitStringImmutable('10110101');
+        $bits = $converter->toBitStringImmutable($binary);
 
         $this->assertInstanceOf(BitStringImmutable::class, $bits);
-        $this->assertEquals('10110101', $bits->toString());
+        $this->assertSame($binary, $bits->toString());
+        $this->assertSame($binary, $converter->fromBitString($bits));
     }
 
-    public function testFromBitString(): void
+    public static function dataToBitStringImmutable(): \Generator
     {
-        $converter = new BinaryConverter();
-        $bits = BitString::fromString('10110101');
-
-        $this->assertEquals('10110101', $converter->fromBitString($bits));
+        yield from self::dataToBitString();
     }
 
-    public function testFromBitStringImmutable(): void
+    #[DataProvider('dataToBitStringException')]
+    public function testToBitStringException(mixed $value, string $message): void
     {
-        $converter = new BinaryConverter();
-        $bits = BitStringImmutable::fromString('10110101');
-
-        $this->assertEquals('10110101', $converter->fromBitString($bits));
-    }
-
-    public function testThrowsOnInvalidType(): void
-    {
-        $converter = new BinaryConverter();
-
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('Value must be a string');
-        $converter->toBitString(123);
+        $this->expectExceptionMessage($message);
+        (new BinaryConverter())->toBitString($value);
     }
 
-    public function testThrowsOnInvalidBinary(): void
+    public static function dataToBitStringException(): \Generator
     {
-        $converter = new BinaryConverter();
+        yield 'int' => [123, 'Value must be a string'];
+        yield 'null' => [null, 'Value must be a string'];
+        yield 'array' => [['1', '0'], 'Value must be a string'];
+        yield 'digit 2' => ['102', 'Binary string must contain only 0 and 1'];
+        yield 'letters' => ['abc', 'Binary string must contain only 0 and 1'];
+        yield 'trailing newline' => ["0101\n", 'Binary string must contain only 0 and 1'];
+    }
 
+    #[DataProvider('dataToBitStringImmutableException')]
+    public function testToBitStringImmutableException(mixed $value, string $message): void
+    {
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('Binary string must contain only 0 and 1');
-        $converter->toBitString('102');
+        $this->expectExceptionMessage($message);
+        (new BinaryConverter())->toBitStringImmutable($value);
     }
 
-    public function testRoundTrip(): void
+    public static function dataToBitStringImmutableException(): \Generator
     {
-        $converter = new BinaryConverter();
-        $original = '10110101';
-
-        $bits = $converter->toBitString($original);
-        $result = $converter->fromBitString($bits);
-
-        $this->assertEquals($original, $result);
+        yield from self::dataToBitStringException();
     }
 
-    public function testRoundTripImmutable(): void
+    #[DataProvider('dataFromBitString')]
+    public function testFromBitString(BitStringInterface $bits, string $expected): void
     {
-        $converter = new BinaryConverter();
-        $original = '10110101';
-
-        $bits = $converter->toBitStringImmutable($original);
-        $result = $converter->fromBitString($bits);
-
-        $this->assertEquals($original, $result);
+        $this->assertSame($expected, (new BinaryConverter())->fromBitString($bits));
     }
 
-    public function testSingleBit(): void
+    public static function dataFromBitString(): \Generator
     {
-        $converter = new BinaryConverter();
-
-        $bits = $converter->toBitString('1');
-        $this->assertEquals('1', $converter->fromBitString($bits));
-
-        $bits = $converter->toBitString('0');
-        $this->assertEquals('0', $converter->fromBitString($bits));
-    }
-
-    public function testLongBitString(): void
-    {
-        $converter = new BinaryConverter();
-        $long = str_repeat('10', 100); // 200 bits
-
-        $bits = $converter->toBitString($long);
-        $this->assertEquals($long, $converter->fromBitString($bits));
+        yield 'empty mutable' => [BitString::empty(), ''];
+        yield 'mutable' => [BitString::fromString('10110101'), '10110101'];
+        yield 'immutable' => [BitStringImmutable::fromString('10110101'), '10110101'];
+        yield 'zeros' => [BitStringImmutable::zeros(4), '0000'];
     }
 }

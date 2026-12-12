@@ -6,6 +6,7 @@ namespace Guillaumetissier\BitString\Tests\Converter;
 
 use Guillaumetissier\BitString\BitString;
 use Guillaumetissier\BitString\BitStringImmutable;
+use Guillaumetissier\BitString\BitStringInterface;
 use Guillaumetissier\BitString\Converter\HexConverter;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -40,144 +41,113 @@ class HexConverterTest extends TestCase
         yield '16 digits' => ['FFFFFFFFFFFFFFFF', str_repeat('1', 64)];
     }
 
+    #[DataProvider('dataToBitStringImmutable')]
+    public function testToBitStringImmutable(string $hex, string $expected): void
+    {
+        $bits = (new HexConverter())->toBitStringImmutable($hex);
+
+        $this->assertInstanceOf(BitStringImmutable::class, $bits);
+        $this->assertSame($expected, $bits->toString());
+    }
+
+    public static function dataToBitStringImmutable(): \Generator
+    {
+        yield from self::dataToBitString();
+    }
+
     #[DataProvider('dataToBitStringException')]
-    public function testToBitStringException(string $hex): void
+    public function testToBitStringException(mixed $value, string $message): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('Invalid hexadecimal string');
-        (new HexConverter())->toBitString($hex);
+        $this->expectExceptionMessage($message);
+        (new HexConverter())->toBitString($value);
     }
 
     public static function dataToBitStringException(): \Generator
     {
-        yield 'empty' => [''];
-        yield 'prefix only' => ['0x'];
-        yield 'prefix 0X only' => ['0X'];
-        yield 'not hexadecimal' => ['XYZ'];
-        yield 'prefix then not hexadecimal' => ['0xG1'];
-        yield 'x without 0' => ['xB5'];
-        yield 'double prefix' => ['0x0xB5'];
-        yield 'leading space' => [' B5'];
-        yield 'trailing newline' => ["B5\n"];
+        yield 'int' => [123, 'Value must be a string'];
+        yield 'null' => [null, 'Value must be a string'];
+        yield 'empty' => ['', 'Invalid hexadecimal string'];
+        yield 'prefix only' => ['0x', 'Invalid hexadecimal string'];
+        yield 'prefix 0X only' => ['0X', 'Invalid hexadecimal string'];
+        yield 'not hexadecimal' => ['XYZ', 'Invalid hexadecimal string'];
+        yield 'prefix then not hexadecimal' => ['0xG1', 'Invalid hexadecimal string'];
+        yield 'x without 0' => ['xB5', 'Invalid hexadecimal string'];
+        yield 'double prefix' => ['0x0xB5', 'Invalid hexadecimal string'];
+        yield 'leading space' => [' B5', 'Invalid hexadecimal string'];
+        yield 'trailing newline' => ["B5\n", 'Invalid hexadecimal string'];
     }
 
-    public function testToBitStringImmutable(): void
+    #[DataProvider('dataToBitStringImmutableException')]
+    public function testToBitStringImmutableException(mixed $value, string $message): void
     {
-        $converter = new HexConverter();
-        $bits = $converter->toBitStringImmutable('B5');
-
-        $this->assertInstanceOf(BitStringImmutable::class, $bits);
-        $this->assertEquals('10110101', $bits->toString());
-    }
-
-    public function testFromBitString(): void
-    {
-        $converter = new HexConverter();
-        $bits = BitString::fromString('10110101');
-
-        $this->assertEquals('B5', $converter->fromBitString($bits));
-    }
-
-    public function testWithPrefix(): void
-    {
-        $converter = new HexConverter();
-        $converter->withPrefix(true);
-        $bits = BitString::fromString('10110101');
-
-        $this->assertEquals('0xB5', $converter->fromBitString($bits));
-    }
-
-    public function testWithoutPrefix(): void
-    {
-        $converter = new HexConverter();
-        $converter->withPrefix(false);
-        $bits = BitString::fromString('10110101');
-
-        $this->assertEquals('B5', $converter->fromBitString($bits));
-    }
-
-    public function testPadding(): void
-    {
-        $converter = new HexConverter();
-        $bits = BitString::fromString('101'); // 3 bits
-
-        // Should pad to 4 bits (0101) = 5 in hex
-        $this->assertEquals('5', $converter->fromBitString($bits));
-    }
-
-    public function testPaddingMultipleDigits(): void
-    {
-        $converter = new HexConverter();
-        $bits = BitString::fromString('11111'); // 5 bits
-
-        // Should pad to 8 bits (00011111) = 1F in hex
-        $this->assertEquals('1F', $converter->fromBitString($bits));
-    }
-
-    public function testThrowsOnInvalidType(): void
-    {
-        $converter = new HexConverter();
-
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('Value must be a string');
-        $converter->toBitString(123);
+        $this->expectExceptionMessage($message);
+        (new HexConverter())->toBitStringImmutable($value);
     }
 
-    public function testRoundTrip(): void
+    public static function dataToBitStringImmutableException(): \Generator
     {
-        $converter = new HexConverter();
-        $original = 'DEADBEEF';
-
-        $bits = $converter->toBitString($original);
-        $result = $converter->fromBitString($bits);
-
-        $this->assertEquals($original, $result);
+        yield from self::dataToBitStringException();
     }
 
-    public function testRoundTripWithPrefix(): void
+    #[DataProvider('dataFromBitString')]
+    public function testFromBitString(BitStringInterface $bits, bool $addPrefix, string $expected): void
     {
-        $converter = new HexConverter();
-        $converter->withPrefix(true);
-
-        $bits = $converter->toBitString('0xB5');
-        $result = $converter->fromBitString($bits);
-
-        $this->assertEquals('0xB5', $result);
+        $this->assertSame($expected, (new HexConverter($addPrefix))->fromBitString($bits));
     }
 
-    #[DataProvider('dataRoundTripKeepsLeadingZeros')]
-    public function testRoundTripKeepsLeadingZeros(string $hex): void
+    public static function dataFromBitString(): \Generator
     {
-        $converter = new HexConverter(true);
+        yield '4 bits 0' => [BitString::fromString('0000'), false, '0'];
+        yield '4 bits F' => [BitString::fromString('1111'), false, 'F'];
+        yield '8 bits' => [BitString::fromString('10110101'), false, 'B5'];
+        yield 'immutable' => [BitStringImmutable::fromString('10110101'), false, 'B5'];
+        yield '3 bits padded on the left' => [BitString::fromString('101'), false, '5'];
+        yield '5 bits padded on the left' => [BitString::fromString('11111'), false, '1F'];
+        yield 'leading zeros kept' => [BitString::fromString('0000000011111111'), false, '00FF'];
+        yield '64 bits' => [BitString::ones(64), false, 'FFFFFFFFFFFFFFFF'];
+        yield 'with prefix' => [BitString::fromString('10110101'), true, '0xB5'];
+        yield 'with prefix and leading zeros' => [BitString::fromString('00001010'), true, '0x0A'];
+    }
+
+    #[DataProvider('dataWithPrefix')]
+    public function testWithPrefix(bool $initial, ?bool $addPrefix, string $expected): void
+    {
+        $converter = new HexConverter($initial);
+        $result = null === $addPrefix ? $converter->withPrefix() : $converter->withPrefix($addPrefix);
+
+        $this->assertSame($converter, $result);
+        $this->assertSame($expected, $converter->fromBitString(BitString::fromString('10110101')));
+    }
+
+    public static function dataWithPrefix(): \Generator
+    {
+        yield 'default argument adds the prefix' => [false, null, '0xB5'];
+        yield 'add the prefix' => [false, true, '0xB5'];
+        yield 'remove the prefix' => [true, false, 'B5'];
+        yield 'keep the prefix' => [true, true, '0xB5'];
+        yield 'keep no prefix' => [false, false, 'B5'];
+    }
+
+    #[DataProvider('dataRoundTrip')]
+    public function testRoundTrip(string $hex, bool $addPrefix): void
+    {
+        $converter = new HexConverter($addPrefix);
 
         $this->assertSame($hex, $converter->fromBitString($converter->toBitString($hex)));
     }
 
-    public static function dataRoundTripKeepsLeadingZeros(): \Generator
+    public static function dataRoundTrip(): \Generator
     {
-        yield 'one zero' => ['0x0'];
-        yield 'two zeros' => ['0x00'];
-        yield 'leading zeros' => ['0x00FF'];
-        yield 'zero then digit' => ['0x0A'];
-    }
-
-    public function testAllHexDigits(): void
-    {
-        $converter = new HexConverter();
-
-        $hexDigits = '123456789ABCDEF';
-        $bits = $converter->toBitString($hexDigits);
-        $result = $converter->fromBitString($bits);
-
-        $this->assertEquals($hexDigits, $result);
-    }
-
-    public function testZero(): void
-    {
-        $converter = new HexConverter();
-        $bits = $converter->toBitString('0');
-
-        $this->assertEquals('0000', $bits->toString());
-        $this->assertEquals('0', $converter->fromBitString($bits));
+        yield 'two digits' => ['B5', false];
+        yield 'word' => ['DEADBEEF', false];
+        yield 'all digits' => ['0123456789ABCDEF', false];
+        yield 'zero' => ['0', false];
+        yield 'with prefix' => ['0xB5', true];
+        yield 'with prefix, one zero' => ['0x0', true];
+        yield 'with prefix, two zeros' => ['0x00', true];
+        yield 'with prefix, leading zeros' => ['0x00FF', true];
+        yield 'with prefix, zero then digit' => ['0x0A', true];
     }
 }
