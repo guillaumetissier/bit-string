@@ -65,6 +65,13 @@ final class CodewordConverter implements ConverterInterface
         }
 
         $binary = $bitString->toString();
+
+        // An empty bit string has no codeword. str_split('') gives [''] before PHP 8.2 and [] since,
+        // and padding the missing last chunk crashed (PHP >= 8.2) or invented one (PHP 8.1)
+        if ('' === $binary) {
+            return [];
+        }
+
         $chunks = str_split($binary, $this->wordLength);
 
         if ($this->pad) {
