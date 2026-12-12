@@ -55,6 +55,12 @@ class BitStringImmutableTest extends TestCase
         yield 'trailing space' => ['10 '];
         yield 'minus sign' => ['-1'];
         yield 'binary prefix' => ['0b101'];
+        yield 'trailing newline' => ["0101\n"];
+        yield 'trailing CRLF' => ["0101\r\n"];
+        yield 'leading newline' => ["\n0101"];
+        yield 'newline only' => ["\n"];
+        yield 'inner newline' => ["01\n01"];
+        yield 'NUL byte' => ["01\x0001"];
     }
 
     #[DataProvider('dataEmpty')]
@@ -371,6 +377,7 @@ class BitStringImmutableTest extends TestCase
         yield 'empty and 1 bit' => ['', BitStringImmutable::fromString('1')];
         yield 'shorter string' => ['1100', '10'];
         yield 'invalid string' => ['1100', '1a10'];
+        yield 'same length string with trailing newline' => ['1100', "110\n"];
     }
 
     #[DataProvider('dataOr')]
@@ -717,6 +724,8 @@ class BitStringImmutableTest extends TestCase
         yield 'space' => ['0101', '1 0'];
         yield 'minus sign' => ['0101', '-1'];
         yield 'to empty' => ['', 'x'];
+        yield 'trailing newline' => ['0101', "1\n"];
+        yield 'newline only' => ['0101', "\n"];
     }
 
     #[DataProvider('dataAppend')]
