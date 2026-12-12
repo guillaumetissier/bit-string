@@ -140,13 +140,32 @@ $bits->append(BitString::fromString('11'));   // Mutates: '00011111'
 ### Shifts and Rotations
 
 ```php
-$bits = BitString::fromString('10110101');
+// Immutable: each line starts again from '10110101'
+$bits = BitStringImmutable::fromString('10110101');
 
-$bits->shiftLeft(2);        // '11010100'
-$bits->shiftRight(2);       // '00101101'
-$bits->rotateLeft(2);       // '11010110'
-$bits->rotateRight(2);      // '01101101'
+// Shifts fill with 0s; the bits pushed out are lost
+$bits->shiftLeft(2);            // '11010100'
+$bits->shiftRight(2);           // '00101101'
+$bits->shiftLeft(0);            // '10110101' (unchanged)
+$bits->shiftRight(8);           // '00000000' (shifting by the length or more gives all 0s)
+$bits->shiftLeft(-1);           // throws InvalidArgumentException
+
+// Rotations put the bits pushed out back on the other side
+$bits->rotateLeft(2);           // '11010110'
+$bits->rotateRight(2);          // '01101101'
+$bits->rotateLeft(11);          // '10101101' (same as rotateLeft(3): 11 % 8 = 3)
+$bits->rotateLeft(-3);          // '10110110' (negative: same as rotateRight(3))
+$bits->rotateRight(-3);         // '10101101' (negative: same as rotateLeft(3))
+
+// A circular shift is a rotation
+$bits->shiftLeft(3, true);      // '10101101' (same as rotateLeft(3))
+$bits->shiftRight(3, true);     // '10110110' (same as rotateRight(3))
+
+// An empty bit string stays empty
+BitStringImmutable::empty()->rotateLeft(3);   // ''
 ```
+
+With the mutable `BitString`, the same calls change the instance itself, so chained calls apply one after the other.
 
 ### Extraction
 ```php
