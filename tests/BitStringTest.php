@@ -16,6 +16,59 @@ class BitStringTest extends TestCase
         $this->assertEquals('10110101', $bits->toString());
     }
 
+    #[DataProvider('dataFromStringException')]
+    public function testFromStringException(string $bits): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        BitString::fromString($bits);
+    }
+
+    public static function dataFromStringException(): \Generator
+    {
+        yield 'letters' => ['abc'];
+        yield 'trailing newline' => ["0101\n"];
+        yield 'trailing CRLF' => ["0101\r\n"];
+        yield 'leading newline' => ["\n0101"];
+        yield 'newline only' => ["\n"];
+    }
+
+    #[DataProvider('dataAppendException')]
+    public function testAppendException(string $bits, string $other): void
+    {
+        $bitString = BitString::fromString($bits);
+
+        try {
+            $bitString->append($other);
+            $this->fail('InvalidArgumentException expected');
+        } catch (\InvalidArgumentException) {
+            $this->assertSame($bits, $bitString->toString());
+        }
+    }
+
+    public static function dataAppendException(): \Generator
+    {
+        yield 'trailing newline' => ['0101', "1\n"];
+        yield 'newline only' => ['0101', "\n"];
+    }
+
+    #[DataProvider('dataXorException')]
+    public function testXorException(string $bits, string $other): void
+    {
+        $bitString = BitString::fromString($bits);
+
+        try {
+            $bitString->xor($other);
+            $this->fail('InvalidArgumentException expected');
+        } catch (\InvalidArgumentException) {
+            $this->assertSame($bits, $bitString->toString());
+        }
+    }
+
+    public static function dataXorException(): \Generator
+    {
+        yield 'same length string with trailing newline' => ['1100', "110\n"];
+    }
+
     public function testSetMutatesInstance(): void
     {
         $bits = BitString::fromString('1011');

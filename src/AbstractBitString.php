@@ -368,7 +368,8 @@ abstract class AbstractBitString implements BitStringInterface
     protected function validate(?string $binaryString = null): void
     {
         $bits = null === $binaryString ? $this->bits : $binaryString;
-        if ('' !== $bits && !preg_match('/^[01]+$/', $bits)) {
+        // \A and \z, not ^ and $: $ would also match before a trailing "\n"
+        if ('' !== $bits && !preg_match('/\A[01]+\z/', $bits)) {
             throw new \InvalidArgumentException('Binary string must contain only 0 and 1');
         }
     }
