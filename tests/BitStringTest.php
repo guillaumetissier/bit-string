@@ -5,15 +5,30 @@ declare(strict_types=1);
 namespace Guillaumetissier\BitString\Tests;
 
 use Guillaumetissier\BitString\BitString;
+use Guillaumetissier\BitString\BitStringInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * BitString and BitStringImmutable must give the same results: the data providers
+ * reuse those of BitStringImmutableTest. These tests check in addition that the
+ * mutable methods change the instance itself and return it, and that they leave
+ * it unchanged when they throw.
+ */
 class BitStringTest extends TestCase
 {
-    public function testFromString(): void
+    #[DataProvider('dataFromString')]
+    public function testFromString(string $bits): void
     {
-        $bits = BitString::fromString('10110101');
-        $this->assertEquals('10110101', $bits->toString());
+        $bitString = BitString::fromString($bits);
+
+        $this->assertInstanceOf(BitString::class, $bitString);
+        $this->assertSame($bits, $bitString->toString());
+    }
+
+    public static function dataFromString(): \Generator
+    {
+        yield from BitStringImmutableTest::dataFromString();
     }
 
     #[DataProvider('dataFromStringException')]
@@ -25,628 +40,651 @@ class BitStringTest extends TestCase
 
     public static function dataFromStringException(): \Generator
     {
-        yield 'letters' => ['abc'];
-        yield 'trailing newline' => ["0101\n"];
-        yield 'trailing CRLF' => ["0101\r\n"];
-        yield 'leading newline' => ["\n0101"];
-        yield 'newline only' => ["\n"];
+        yield from BitStringImmutableTest::dataFromStringException();
     }
 
-    #[DataProvider('dataAppendException')]
-    public function testAppendException(string $bits, string $other): void
+    #[DataProvider('dataEmpty')]
+    public function testEmpty(string $expected, int $expectedLength): void
+    {
+        $bitString = BitString::empty();
+
+        $this->assertInstanceOf(BitString::class, $bitString);
+        $this->assertSame($expected, $bitString->toString());
+        $this->assertSame($expectedLength, $bitString->length());
+    }
+
+    public static function dataEmpty(): \Generator
+    {
+        yield from BitStringImmutableTest::dataEmpty();
+    }
+
+    #[DataProvider('dataZeros')]
+    public function testZeros(int $length, string $expected): void
+    {
+        $bitString = BitString::zeros($length);
+
+        $this->assertInstanceOf(BitString::class, $bitString);
+        $this->assertSame($expected, $bitString->toString());
+    }
+
+    public static function dataZeros(): \Generator
+    {
+        yield from BitStringImmutableTest::dataZeros();
+    }
+
+    #[DataProvider('dataZerosException')]
+    public function testZerosException(int $length): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        BitString::zeros($length);
+    }
+
+    public static function dataZerosException(): \Generator
+    {
+        yield from BitStringImmutableTest::dataZerosException();
+    }
+
+    #[DataProvider('dataOnes')]
+    public function testOnes(int $length, string $expected): void
+    {
+        $bitString = BitString::ones($length);
+
+        $this->assertInstanceOf(BitString::class, $bitString);
+        $this->assertSame($expected, $bitString->toString());
+    }
+
+    public static function dataOnes(): \Generator
+    {
+        yield from BitStringImmutableTest::dataOnes();
+    }
+
+    #[DataProvider('dataOnesException')]
+    public function testOnesException(int $length): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        BitString::ones($length);
+    }
+
+    public static function dataOnesException(): \Generator
+    {
+        yield from BitStringImmutableTest::dataOnesException();
+    }
+
+    #[DataProvider('dataGet')]
+    public function testGet(string $bits, int $index, int $expected): void
+    {
+        $this->assertSame($expected, BitString::fromString($bits)->get($index));
+    }
+
+    public static function dataGet(): \Generator
+    {
+        yield from BitStringImmutableTest::dataGet();
+    }
+
+    #[DataProvider('dataGetException')]
+    public function testGetException(string $bits, int $index): void
+    {
+        $this->expectException(\OutOfBoundsException::class);
+        BitString::fromString($bits)->get($index);
+    }
+
+    public static function dataGetException(): \Generator
+    {
+        yield from BitStringImmutableTest::dataGetException();
+    }
+
+    #[DataProvider('dataSet')]
+    public function testSet(string $bits, int $index, int $value, string $expected): void
     {
         $bitString = BitString::fromString($bits);
 
-        try {
-            $bitString->append($other);
-            $this->fail('InvalidArgumentException expected');
-        } catch (\InvalidArgumentException) {
-            $this->assertSame($bits, $bitString->toString());
-        }
+        $this->assertSame($bitString, $bitString->set($index, $value));
+        $this->assertSame($expected, $bitString->toString());
     }
 
-    public static function dataAppendException(): \Generator
+    public static function dataSet(): \Generator
     {
-        yield 'trailing newline' => ['0101', "1\n"];
-        yield 'newline only' => ['0101', "\n"];
+        yield from BitStringImmutableTest::dataSet();
+    }
+
+    /**
+     * @param class-string<\Throwable> $exception
+     */
+    #[DataProvider('dataSetException')]
+    public function testSetException(string $bits, int $index, int $value, string $exception): void
+    {
+        $this->assertThrowsAndUnchanged($exception, $bits, static fn (BitString $b) => $b->set($index, $value));
+    }
+
+    public static function dataSetException(): \Generator
+    {
+        yield from BitStringImmutableTest::dataSetException();
+    }
+
+    #[DataProvider('dataFlip')]
+    public function testFlip(string $bits, int $index, string $expected): void
+    {
+        $bitString = BitString::fromString($bits);
+
+        $this->assertSame($bitString, $bitString->flip($index));
+        $this->assertSame($expected, $bitString->toString());
+    }
+
+    public static function dataFlip(): \Generator
+    {
+        yield from BitStringImmutableTest::dataFlip();
+    }
+
+    #[DataProvider('dataFlipException')]
+    public function testFlipException(string $bits, int $index): void
+    {
+        $this->assertThrowsAndUnchanged(\OutOfBoundsException::class, $bits, static fn (BitString $b) => $b->flip($index));
+    }
+
+    public static function dataFlipException(): \Generator
+    {
+        yield from BitStringImmutableTest::dataFlipException();
+    }
+
+    #[DataProvider('dataLength')]
+    public function testLength(string $bits, int $expected): void
+    {
+        $this->assertSame($expected, BitString::fromString($bits)->length());
+    }
+
+    public static function dataLength(): \Generator
+    {
+        yield from BitStringImmutableTest::dataLength();
+    }
+
+    #[DataProvider('dataBitCount')]
+    public function testBitCount(string $bits, int $expected): void
+    {
+        $bitString = BitString::fromString($bits);
+
+        $this->assertSame($expected, $bitString->bitCount());
+        $this->assertSame($bitString->length(), $bitString->bitCount());
+    }
+
+    public static function dataBitCount(): \Generator
+    {
+        yield from BitStringImmutableTest::dataBitCount();
+    }
+
+    #[DataProvider('dataAnd')]
+    public function testAnd(string $a, string $b, string $expected): void
+    {
+        $bitString = BitString::fromString($a);
+        $other = BitString::fromString($b);
+        $this->assertSame($bitString, $bitString->and($other));
+        $this->assertSame($expected, $bitString->toString());
+        $this->assertSame($b, $other->toString());
+
+        $bitString = BitString::fromString($a);
+        $this->assertSame($bitString, $bitString->and($b));
+        $this->assertSame($expected, $bitString->toString());
+    }
+
+    public static function dataAnd(): \Generator
+    {
+        yield from BitStringImmutableTest::dataAnd();
+    }
+
+    #[DataProvider('dataAndException')]
+    public function testAndException(string $a, BitStringInterface|string $b): void
+    {
+        $this->assertThrowsAndUnchanged(\InvalidArgumentException::class, $a, static fn (BitString $bits) => $bits->and($b));
+    }
+
+    public static function dataAndException(): \Generator
+    {
+        yield from BitStringImmutableTest::dataAndException();
+    }
+
+    #[DataProvider('dataOr')]
+    public function testOr(string $a, string $b, string $expected): void
+    {
+        $bitString = BitString::fromString($a);
+        $other = BitString::fromString($b);
+        $this->assertSame($bitString, $bitString->or($other));
+        $this->assertSame($expected, $bitString->toString());
+        $this->assertSame($b, $other->toString());
+
+        $bitString = BitString::fromString($a);
+        $this->assertSame($bitString, $bitString->or($b));
+        $this->assertSame($expected, $bitString->toString());
+    }
+
+    public static function dataOr(): \Generator
+    {
+        yield from BitStringImmutableTest::dataOr();
+    }
+
+    #[DataProvider('dataOrException')]
+    public function testOrException(string $a, BitStringInterface|string $b): void
+    {
+        $this->assertThrowsAndUnchanged(\InvalidArgumentException::class, $a, static fn (BitString $bits) => $bits->or($b));
+    }
+
+    public static function dataOrException(): \Generator
+    {
+        yield from BitStringImmutableTest::dataOrException();
+    }
+
+    #[DataProvider('dataXor')]
+    public function testXor(string $a, string $b, string $expected): void
+    {
+        $bitString = BitString::fromString($a);
+        $other = BitString::fromString($b);
+        $this->assertSame($bitString, $bitString->xor($other));
+        $this->assertSame($expected, $bitString->toString());
+        $this->assertSame($b, $other->toString());
+
+        $bitString = BitString::fromString($a);
+        $this->assertSame($bitString, $bitString->xor($b));
+        $this->assertSame($expected, $bitString->toString());
+    }
+
+    public static function dataXor(): \Generator
+    {
+        yield from BitStringImmutableTest::dataXor();
     }
 
     #[DataProvider('dataXorException')]
-    public function testXorException(string $bits, string $other): void
+    public function testXorException(string $a, BitStringInterface|string $b): void
     {
-        $bitString = BitString::fromString($bits);
-
-        try {
-            $bitString->xor($other);
-            $this->fail('InvalidArgumentException expected');
-        } catch (\InvalidArgumentException) {
-            $this->assertSame($bits, $bitString->toString());
-        }
+        $this->assertThrowsAndUnchanged(\InvalidArgumentException::class, $a, static fn (BitString $bits) => $bits->xor($b));
     }
 
     public static function dataXorException(): \Generator
     {
-        yield 'same length string with trailing newline' => ['1100', "110\n"];
+        yield from BitStringImmutableTest::dataXorException();
     }
 
-    public function testSetMutatesInstance(): void
+    #[DataProvider('dataNot')]
+    public function testNot(string $bits, string $expected): void
     {
-        $bits = BitString::fromString('1011');
-        $result = $bits->set(1, 1);
+        $bitString = BitString::fromString($bits);
 
-        $this->assertSame($bits, $result);
-        $this->assertEquals('1111', $bits->toString());
+        $this->assertSame($bitString, $bitString->not());
+        $this->assertSame($expected, $bitString->toString());
     }
 
-    public function testFlipMutatesInstance(): void
+    public static function dataNot(): \Generator
     {
-        $bits = BitString::fromString('1011');
-        $bits->flip(1);
-
-        $this->assertEquals('1111', $bits->toString());
+        yield from BitStringImmutableTest::dataNot();
     }
 
-    public function testAndMutatesInstance(): void
+    #[DataProvider('dataShiftLeft')]
+    public function testShiftLeft(string $bits, int $positions, bool $circular, string $expected): void
     {
-        $a = BitString::fromString('1100');
-        $b = BitString::fromString('1010');
+        $bitString = BitString::fromString($bits);
 
-        $result = $a->and($b);
-
-        $this->assertSame($a, $result);
-        $this->assertEquals('1000', $a->toString());
+        $this->assertSame($bitString, $bitString->shiftLeft($positions, $circular));
+        $this->assertSame($expected, $bitString->toString());
     }
 
-    public function testOrMutatesInstance(): void
+    public static function dataShiftLeft(): \Generator
     {
-        $bits = BitString::fromString('1100');
-        $bits->or(BitString::fromString('1010'));
-
-        $this->assertEquals('1110', $bits->toString());
+        yield from BitStringImmutableTest::dataShiftLeft();
     }
 
-    public function testXorMutatesInstance(): void
+    #[DataProvider('dataShiftLeftException')]
+    public function testShiftLeftException(string $bits, int $positions): void
     {
-        $bits = BitString::fromString('1100');
-        $bits->xor(BitString::fromString('1010'));
-
-        $this->assertEquals('0110', $bits->toString());
+        $this->assertThrowsAndUnchanged(\InvalidArgumentException::class, $bits, static fn (BitString $b) => $b->shiftLeft($positions));
     }
 
-    public function testNotMutatesInstance(): void
+    public static function dataShiftLeftException(): \Generator
     {
-        $bits = BitString::fromString('1100');
-        $bits->not();
-
-        $this->assertEquals('0011', $bits->toString());
+        yield from BitStringImmutableTest::dataShiftLeftException();
     }
 
-    public function testShiftLeftMutatesInstance(): void
+    #[DataProvider('dataShiftRight')]
+    public function testShiftRight(string $bits, int $positions, bool $circular, string $expected): void
     {
-        $bits = BitString::fromString('10110101');
-        $bits->shiftLeft(2);
+        $bitString = BitString::fromString($bits);
 
-        $this->assertEquals('11010100', $bits->toString());
+        $this->assertSame($bitString, $bitString->shiftRight($positions, $circular));
+        $this->assertSame($expected, $bitString->toString());
     }
 
-    public function testShiftRightMutatesInstance(): void
+    public static function dataShiftRight(): \Generator
     {
-        $bits = BitString::fromString('10110101');
-        $bits->shiftRight(2);
-
-        $this->assertEquals('00101101', $bits->toString());
+        yield from BitStringImmutableTest::dataShiftRight();
     }
 
-    public function testShiftRightByZeroKeepsBits(): void
+    #[DataProvider('dataShiftRightException')]
+    public function testShiftRightException(string $bits, int $positions): void
     {
-        $bits = BitString::fromString('1011');
-        $bits->shiftRight(0);
-
-        $this->assertEquals('1011', $bits->toString());
+        $this->assertThrowsAndUnchanged(\InvalidArgumentException::class, $bits, static fn (BitString $b) => $b->shiftRight($positions));
     }
 
-    public function testShiftByLengthGivesZeros(): void
+    public static function dataShiftRightException(): \Generator
     {
-        $left = BitString::fromString('1011');
-        $left->shiftLeft(4);
-        $right = BitString::fromString('1011');
-        $right->shiftRight(6);
-
-        $this->assertEquals('0000', $left->toString());
-        $this->assertEquals('0000', $right->toString());
-    }
-
-    public function testShiftNegativeThrows(): void
-    {
-        $this->expectException(\InvalidArgumentException::class);
-        BitString::fromString('1011')->shiftLeft(-2);
-    }
-
-    public function testRotateLeftMutatesInstance(): void
-    {
-        $bits = BitString::fromString('10110101');
-        $bits->rotateLeft(2);
-
-        $this->assertEquals('11010110', $bits->toString());
-    }
-
-    public function testRotateRightMutatesInstance(): void
-    {
-        $bits = BitString::fromString('10110101');
-        $bits->rotateRight(2);
-
-        $this->assertEquals('01101101', $bits->toString());
+        yield from BitStringImmutableTest::dataShiftRightException();
     }
 
     #[DataProvider('dataRotateLeft')]
     public function testRotateLeft(string $bits, int $positions, string $expected): void
     {
         $bitString = BitString::fromString($bits);
-        $result = $bitString->rotateLeft($positions);
 
-        $this->assertSame($bitString, $result);
+        $this->assertSame($bitString, $bitString->rotateLeft($positions));
         $this->assertSame($expected, $bitString->toString());
     }
 
     public static function dataRotateLeft(): \Generator
     {
-        yield 'empty by 0' => ['', 0, ''];
-        yield 'empty by 3' => ['', 3, ''];
-        yield 'empty by -2' => ['', -2, ''];
-        yield '1 bit by 1' => ['1', 1, '1'];
-        yield '4 bits by 1' => ['1011', 1, '0111'];
-        yield '4 bits by length' => ['1011', 4, '1011'];
-        yield '4 bits by -1' => ['1011', -1, '1101'];
-        yield '8 bits by 2' => ['10110101', 2, '11010110'];
+        yield from BitStringImmutableTest::dataRotateLeft();
     }
 
     #[DataProvider('dataRotateRight')]
     public function testRotateRight(string $bits, int $positions, string $expected): void
     {
         $bitString = BitString::fromString($bits);
-        $result = $bitString->rotateRight($positions);
 
-        $this->assertSame($bitString, $result);
+        $this->assertSame($bitString, $bitString->rotateRight($positions));
         $this->assertSame($expected, $bitString->toString());
     }
 
     public static function dataRotateRight(): \Generator
     {
-        yield 'empty by 0' => ['', 0, ''];
-        yield 'empty by 3' => ['', 3, ''];
-        yield 'empty by -2' => ['', -2, ''];
-        yield '1 bit by 1' => ['1', 1, '1'];
-        yield '4 bits by 1' => ['1011', 1, '1101'];
-        yield '4 bits by length' => ['1011', 4, '1011'];
-        yield '4 bits by -1' => ['1011', -1, '0111'];
-        yield '8 bits by 2' => ['10110101', 2, '01101101'];
+        yield from BitStringImmutableTest::dataRotateRight();
     }
 
-    public function testPrependMutatesInstance(): void
+    #[DataProvider('dataPopCount')]
+    public function testPopCount(string $bits, int $expected): void
     {
-        $bits = BitString::fromString('0101');
-        $prefix = BitString::fromString('11');
-        $bits->prepend($prefix);
-
-        $this->assertEquals('110101', $bits->toString());
+        $this->assertSame($expected, BitString::fromString($bits)->popCount());
     }
 
-    public function testPrependString(): void
+    public static function dataPopCount(): \Generator
     {
-        $bits = BitString::fromString('1011');
-        $bits->prepend('00');
-
-        $this->assertEquals('001011', $bits->toString());
+        yield from BitStringImmutableTest::dataPopCount();
     }
 
-    public function testPrependStringThrowsException(): void
+    #[DataProvider('dataPrepend')]
+    public function testPrepend(string $bits, string $other, string $expected): void
     {
-        $this->expectException(\InvalidArgumentException::class);
+        $bitString = BitString::fromString($bits);
+        $otherBitString = BitString::fromString($other);
+        $this->assertSame($bitString, $bitString->prepend($otherBitString));
+        $this->assertSame($expected, $bitString->toString());
+        $this->assertSame($other, $otherBitString->toString());
 
-        $bits = BitString::fromString('0101');
-        $bits->prepend('23');
+        $bitString = BitString::fromString($bits);
+        $this->assertSame($bitString, $bitString->prepend($other));
+        $this->assertSame($expected, $bitString->toString());
     }
 
-    public function testAppendMutatesInstance(): void
+    public static function dataPrepend(): \Generator
     {
-        $bits = BitString::fromString('1011');
-        $bits->append(BitString::fromString('00'));
-
-        $this->assertEquals('101100', $bits->toString());
+        yield from BitStringImmutableTest::dataPrepend();
     }
 
-    public function testAppendString(): void
+    #[DataProvider('dataPrependException')]
+    public function testPrependException(string $bits, string $other): void
     {
-        $bits = BitString::fromString('1011');
-        $bits->append('00');
-
-        $this->assertEquals('101100', $bits->toString());
+        $this->assertThrowsAndUnchanged(\InvalidArgumentException::class, $bits, static fn (BitString $b) => $b->prepend($other));
     }
 
-    public function testAppendStringThrowsException(): void
+    public static function dataPrependException(): \Generator
     {
-        $this->expectException(\InvalidArgumentException::class);
-
-        $bits = BitString::fromString('0101');
-        $bits->append('67');
+        yield from BitStringImmutableTest::dataPrependException();
     }
 
-    public function testChainedOperations(): void
+    #[DataProvider('dataAppend')]
+    public function testAppend(string $bits, string $other, string $expected): void
     {
-        $bits = BitString::fromString('11');
-        $bits
-            ->prepend(BitString::fromString('00'))
-            ->append(BitString::fromString('11'))
-            ->not();
+        $bitString = BitString::fromString($bits);
+        $otherBitString = BitString::fromString($other);
+        $this->assertSame($bitString, $bitString->append($otherBitString));
+        $this->assertSame($expected, $bitString->toString());
+        $this->assertSame($other, $otherBitString->toString());
 
-        $this->assertEquals('110000', $bits->toString());
+        $bitString = BitString::fromString($bits);
+        $this->assertSame($bitString, $bitString->append($other));
+        $this->assertSame($expected, $bitString->toString());
     }
 
-    public function testMutabilityVsImmutability(): void
+    public static function dataAppend(): \Generator
     {
-        $mutable = BitString::fromString('1100');
-        $mutable->not();
-
-        $this->assertEquals('0011', $mutable->toString());
+        yield from BitStringImmutableTest::dataAppend();
     }
 
-    public function testExtractMutable(): void
+    #[DataProvider('dataAppendException')]
+    public function testAppendException(string $bits, string $other): void
     {
-        $bits = BitString::fromString('10110101');
-        $result = $bits->extract(2, 4);
-
-        $this->assertInstanceOf(BitString::class, $result);
-        $this->assertEquals('1101', $result->toString());
+        $this->assertThrowsAndUnchanged(\InvalidArgumentException::class, $bits, static fn (BitString $b) => $b->append($other));
     }
 
-    public function testExtractFromStart(): void
+    public static function dataAppendException(): \Generator
     {
-        $bits = BitString::fromString('10110101');
-        $result = $bits->extract(0, 3);
-
-        $this->assertEquals('101', $result->toString());
+        yield from BitStringImmutableTest::dataAppendException();
     }
 
-    public function testExtractToEnd(): void
+    #[DataProvider('dataEquals')]
+    public function testEquals(string $a, string $b, bool $expected): void
     {
-        $bits = BitString::fromString('10110101');
-        $result = $bits->extract(5, 3);
+        $bitString = BitString::fromString($a);
 
-        $this->assertEquals('101', $result->toString());
+        $this->assertSame($expected, $bitString->equals(BitString::fromString($b)));
+        $this->assertSame($expected, $bitString->equals($b));
     }
 
-    public function testExtractSingleBit(): void
+    public static function dataEquals(): \Generator
     {
-        $bits = BitString::fromString('10110101');
-        $result = $bits->extract(3, 1);
-
-        $this->assertEquals('1', $result->toString());
+        yield from BitStringImmutableTest::dataEquals();
     }
 
-    public function testExtractFullLength(): void
+    #[DataProvider('dataToString')]
+    public function testToString(string $bits): void
     {
-        $bits = BitString::fromString('10110101');
-        $result = $bits->extract(0, 8);
+        $bitString = BitString::fromString($bits);
 
-        $this->assertEquals('10110101', $result->toString());
+        $this->assertSame($bits, $bitString->toString());
+        $this->assertSame($bits, (string) $bitString);
     }
 
-    public function testExtractThrowsOnNegativePosition(): void
+    public static function dataToString(): \Generator
     {
-        $bits = BitString::fromString('10110101');
-
-        $this->expectException(\OutOfBoundsException::class);
-        $bits->extract(-1, 2);
+        yield from BitStringImmutableTest::dataToString();
     }
 
-    public function testExtractThrowsOnPositionOutOfBounds(): void
+    #[DataProvider('dataPad')]
+    public function testPad(string $bits, int $length, bool $prepend, string $expected): void
     {
-        $bits = BitString::fromString('10110101');
+        $bitString = BitString::fromString($bits);
 
-        $this->expectException(\OutOfBoundsException::class);
-        $bits->extract(8, 1);
-    }
-
-    public function testExtractThrowsOnExceedingLength(): void
-    {
-        $bits = BitString::fromString('10110101');
-
-        $this->expectException(\OutOfBoundsException::class);
-        $bits->extract(6, 3);
-    }
-
-    public function testExtractThrowsOnZeroLength(): void
-    {
-        $bits = BitString::fromString('10110101');
-
-        $this->expectException(\InvalidArgumentException::class);
-        $bits->extract(0, 0);
-    }
-
-    public function testSliceMutable(): void
-    {
-        $bits = BitString::fromString('10110101');
-        $result = $bits->slice(2, 6);
-
-        $this->assertInstanceOf(BitString::class, $result);
-        $this->assertEquals('1101', $result->toString());
-    }
-
-    public function testSliceFromStart(): void
-    {
-        $bits = BitString::fromString('10110101');
-        $result = $bits->slice(0, 3);
-
-        $this->assertEquals('101', $result->toString());
-    }
-
-    public function testSliceToEnd(): void
-    {
-        $bits = BitString::fromString('10110101');
-        $result = $bits->slice(5, 8);
-
-        $this->assertEquals('101', $result->toString());
-    }
-
-    public function testSliceFullLength(): void
-    {
-        $bits = BitString::fromString('10110101');
-        $result = $bits->slice(0, 8);
-
-        $this->assertEquals('10110101', $result->toString());
-    }
-
-    public function testSliceThrowsOnStartGreaterThanEnd(): void
-    {
-        $bits = BitString::fromString('10110101');
-
-        $this->expectException(\InvalidArgumentException::class);
-        $bits->slice(5, 3);
-    }
-
-    public function testSliceThrowsOnEqualStartAndEnd(): void
-    {
-        $bits = BitString::fromString('10110101');
-
-        $this->expectException(\InvalidArgumentException::class);
-        $bits->slice(3, 3);
-    }
-
-    public function testSliceThrowsOnStartOutOfBounds(): void
-    {
-        $bits = BitString::fromString('10110101');
-
-        $this->expectException(\OutOfBoundsException::class);
-        $bits->slice(8, 10);
-    }
-
-    public function testSliceThrowsOnEndOutOfBounds(): void
-    {
-        $bits = BitString::fromString('10110101');
-
-        $this->expectException(\OutOfBoundsException::class);
-        $bits->slice(5, 9);
-    }
-
-    public function testFirstMutable(): void
-    {
-        $bits = BitString::fromString('10110101');
-        $result = $bits->first(3);
-
-        $this->assertInstanceOf(BitString::class, $result);
-        $this->assertEquals('101', $result->toString());
-    }
-
-    public function testFirstSingleBit(): void
-    {
-        $bits = BitString::fromString('10110101');
-        $result = $bits->first(1);
-
-        $this->assertEquals('1', $result->toString());
-    }
-
-    public function testFirstFullLength(): void
-    {
-        $bits = BitString::fromString('10110101');
-        $result = $bits->first(8);
-
-        $this->assertEquals('10110101', $result->toString());
-    }
-
-    public function testFirstThrowsOnZeroLength(): void
-    {
-        $bits = BitString::fromString('10110101');
-
-        $this->expectException(\InvalidArgumentException::class);
-        $bits->first(0);
-    }
-
-    public function testFirstThrowsOnExceedingLength(): void
-    {
-        $bits = BitString::fromString('10110101');
-
-        $this->expectException(\OutOfBoundsException::class);
-        $bits->first(9);
-    }
-
-    public function testLastMutable(): void
-    {
-        $bits = BitString::fromString('10110101');
-        $result = $bits->last(3);
-
-        $this->assertInstanceOf(BitString::class, $result);
-        $this->assertEquals('101', $result->toString());
-    }
-
-    public function testLastSingleBit(): void
-    {
-        $bits = BitString::fromString('10110101');
-        $result = $bits->last(1);
-
-        $this->assertEquals('1', $result->toString());
-    }
-
-    public function testLastFullLength(): void
-    {
-        $bits = BitString::fromString('10110101');
-        $result = $bits->last(8);
-
-        $this->assertEquals('10110101', $result->toString());
-    }
-
-    public function testLastThrowsOnZeroLength(): void
-    {
-        $bits = BitString::fromString('10110101');
-
-        $this->expectException(\InvalidArgumentException::class);
-        $bits->last(0);
-    }
-
-    public function testLastThrowsOnExceedingLength(): void
-    {
-        $bits = BitString::fromString('10110101');
-
-        $this->expectException(\OutOfBoundsException::class);
-        $bits->last(9);
-    }
-
-    public function testCodewordMutable(): void
-    {
-        $bits = BitString::fromString('10110101');
-        $result = $bits->codeword(0, 4);
-
-        $this->assertInstanceOf(BitString::class, $result);
-        $this->assertEquals('1011', $result->toString());
-    }
-
-    public function testCodewordFirst(): void
-    {
-        $bits = BitString::fromString('10110101');
-        $result = $bits->codeword(0, 4);
-
-        $this->assertEquals('1011', $result->toString());
-    }
-
-    public function testCodewordSecond(): void
-    {
-        $bits = BitString::fromString('10110101');
-        $result = $bits->codeword(1, 4);
-
-        $this->assertEquals('0101', $result->toString());
-    }
-
-    public function testCodewordWithWordLength8(): void
-    {
-        $bits = BitString::fromString('1011010111001100');
-        $result = $bits->codeword(1, 8);
-
-        $this->assertEquals('11001100', $result->toString());
-    }
-
-    public function testCodewordWithWordLength2(): void
-    {
-        $bits = BitString::fromString('10110101');
-
-        $this->assertEquals('10', $bits->codeword(0, 2)->toString());
-        $this->assertEquals('11', $bits->codeword(1, 2)->toString());
-        $this->assertEquals('01', $bits->codeword(2, 2)->toString());
-        $this->assertEquals('01', $bits->codeword(3, 2)->toString());
-    }
-
-    public function testCodewordIncompleteLastWord(): void
-    {
-        $bits = BitString::fromString('101101'); // 6 bits
-        $result = $bits->codeword(1, 4);        // position 4, only 2 bits left
-
-        $this->assertEquals('01', $result->toString());
-    }
-
-    public function testCodewordThrowsOnZeroWordLength(): void
-    {
-        $bits = BitString::fromString('10110101');
-
-        $this->expectException(\InvalidArgumentException::class);
-        $bits->codeword(0, 0);
-    }
-
-    public function testCodewordThrowsOnIndexOutOfBounds(): void
-    {
-        $bits = BitString::fromString('10110101');
-
-        $this->expectException(\OutOfBoundsException::class);
-        $bits->codeword(2, 4); // position 8, out of bounds
-    }
-
-    public function testFirstAndLastCombined(): void
-    {
-        $bits = BitString::fromString('10110101');
-
-        // first(3) + middle + last(3) = original
-        $first = $bits->first(3);
-        $last = $bits->last(3);
-
-        $this->assertEquals('101', $first->toString());
-        $this->assertEquals('101', $last->toString());
-    }
-
-    public function testSliceEqualsExtract(): void
-    {
-        $bits = BitString::fromString('10110101');
-
-        // slice(2, 6) === extract(2, 4)
-        $sliced = $bits->slice(2, 6);
-        $extracted = $bits->extract(2, 4);
-
-        $this->assertTrue($sliced->equals($extracted));
-    }
-
-    public function testFirstEqualsSliceFromZero(): void
-    {
-        $bits = BitString::fromString('10110101');
-
-        $first = $bits->first(3);
-        $sliced = $bits->slice(0, 3);
-
-        $this->assertTrue($first->equals($sliced));
-    }
-
-    public function testLastEqualsSliceToEnd(): void
-    {
-        $bits = BitString::fromString('10110101');
-
-        $last = $bits->last(3);
-        $sliced = $bits->slice(5, 8);
-
-        $this->assertTrue($last->equals($sliced));
-    }
-
-    public function testCodewordEqualsExtract(): void
-    {
-        $bits = BitString::fromString('10110101');
-
-        // codeword(1, 4) === extract(4, 4)
-        $cw = $bits->codeword(1, 4);
-        $extracted = $bits->extract(4, 4);
-
-        $this->assertTrue($cw->equals($extracted));
-    }
-
-    /**
-     * @dataProvider dataPad
-     */
-    public function testPad(BitString $bitString, int $length, bool $prepend, string $expected): void
-    {
-        $paddedBitString = $bitString->pad($length, $prepend);
-        $this->assertInstanceOf(BitString::class, $paddedBitString);
-        $this->assertSame($bitString, $paddedBitString);
-        $this->assertEquals($expected, $paddedBitString->toString());
+        $this->assertSame($bitString, $bitString->pad($length, $prepend));
+        $this->assertSame($expected, $bitString->toString());
     }
 
     public static function dataPad(): \Generator
     {
-        yield [BitString::fromString('1010101'), -1, true, '1010101'];
-        yield [BitString::fromString('1010101'), 6, true, '1010101'];
-        yield [BitString::ones(7), 10, true, '0001111111'];
-        yield [BitString::ones(8), 10, false, '1111111100'];
+        yield from BitStringImmutableTest::dataPad();
+    }
+
+    #[DataProvider('dataExtract')]
+    public function testExtract(string $bits, int $position, int $length, string $expected): void
+    {
+        $bitString = BitString::fromString($bits);
+        $result = $bitString->extract($position, $length);
+
+        $this->assertInstanceOf(BitString::class, $result);
+        $this->assertNotSame($bitString, $result);
+        $this->assertSame($expected, $result->toString());
+        $this->assertSame($bits, $bitString->toString());
+    }
+
+    public static function dataExtract(): \Generator
+    {
+        yield from BitStringImmutableTest::dataExtract();
+    }
+
+    /**
+     * @param class-string<\Throwable> $exception
+     */
+    #[DataProvider('dataExtractException')]
+    public function testExtractException(string $bits, int $position, int $length, string $exception): void
+    {
+        $this->expectException($exception);
+        BitString::fromString($bits)->extract($position, $length);
+    }
+
+    public static function dataExtractException(): \Generator
+    {
+        yield from BitStringImmutableTest::dataExtractException();
+    }
+
+    #[DataProvider('dataSlice')]
+    public function testSlice(string $bits, int $start, int $end, string $expected): void
+    {
+        $bitString = BitString::fromString($bits);
+        $result = $bitString->slice($start, $end);
+
+        $this->assertInstanceOf(BitString::class, $result);
+        $this->assertNotSame($bitString, $result);
+        $this->assertSame($expected, $result->toString());
+        $this->assertSame($bits, $bitString->toString());
+    }
+
+    public static function dataSlice(): \Generator
+    {
+        yield from BitStringImmutableTest::dataSlice();
+    }
+
+    /**
+     * @param class-string<\Throwable> $exception
+     */
+    #[DataProvider('dataSliceException')]
+    public function testSliceException(string $bits, int $start, int $end, string $exception): void
+    {
+        $this->expectException($exception);
+        BitString::fromString($bits)->slice($start, $end);
+    }
+
+    public static function dataSliceException(): \Generator
+    {
+        yield from BitStringImmutableTest::dataSliceException();
+    }
+
+    #[DataProvider('dataFirst')]
+    public function testFirst(string $bits, int $length, string $expected): void
+    {
+        $bitString = BitString::fromString($bits);
+        $result = $bitString->first($length);
+
+        $this->assertInstanceOf(BitString::class, $result);
+        $this->assertNotSame($bitString, $result);
+        $this->assertSame($expected, $result->toString());
+        $this->assertSame($bits, $bitString->toString());
+    }
+
+    public static function dataFirst(): \Generator
+    {
+        yield from BitStringImmutableTest::dataFirst();
+    }
+
+    /**
+     * @param class-string<\Throwable> $exception
+     */
+    #[DataProvider('dataFirstException')]
+    public function testFirstException(string $bits, int $length, string $exception): void
+    {
+        $this->expectException($exception);
+        BitString::fromString($bits)->first($length);
+    }
+
+    public static function dataFirstException(): \Generator
+    {
+        yield from BitStringImmutableTest::dataFirstException();
+    }
+
+    #[DataProvider('dataLast')]
+    public function testLast(string $bits, int $length, string $expected): void
+    {
+        $bitString = BitString::fromString($bits);
+        $result = $bitString->last($length);
+
+        $this->assertInstanceOf(BitString::class, $result);
+        $this->assertNotSame($bitString, $result);
+        $this->assertSame($expected, $result->toString());
+        $this->assertSame($bits, $bitString->toString());
+    }
+
+    public static function dataLast(): \Generator
+    {
+        yield from BitStringImmutableTest::dataLast();
+    }
+
+    /**
+     * @param class-string<\Throwable> $exception
+     */
+    #[DataProvider('dataLastException')]
+    public function testLastException(string $bits, int $length, string $exception): void
+    {
+        $this->expectException($exception);
+        BitString::fromString($bits)->last($length);
+    }
+
+    public static function dataLastException(): \Generator
+    {
+        yield from BitStringImmutableTest::dataLastException();
+    }
+
+    #[DataProvider('dataCodeword')]
+    public function testCodeword(string $bits, int $index, int $wordLength, string $expected): void
+    {
+        $bitString = BitString::fromString($bits);
+        $result = $bitString->codeword($index, $wordLength);
+
+        $this->assertInstanceOf(BitString::class, $result);
+        $this->assertNotSame($bitString, $result);
+        $this->assertSame($expected, $result->toString());
+        $this->assertSame($bits, $bitString->toString());
+    }
+
+    public static function dataCodeword(): \Generator
+    {
+        yield from BitStringImmutableTest::dataCodeword();
+    }
+
+    /**
+     * @param class-string<\Throwable> $exception
+     */
+    #[DataProvider('dataCodewordException')]
+    public function testCodewordException(string $bits, int $index, int $wordLength, string $exception): void
+    {
+        $this->expectException($exception);
+        BitString::fromString($bits)->codeword($index, $wordLength);
+    }
+
+    public static function dataCodewordException(): \Generator
+    {
+        yield from BitStringImmutableTest::dataCodewordException();
+    }
+
+    /**
+     * Run a mutating operation that must throw, and check that it left the bit string unchanged.
+     *
+     * @param class-string<\Throwable>   $exception
+     * @param callable(BitString): mixed $operation
+     */
+    private function assertThrowsAndUnchanged(string $exception, string $bits, callable $operation): void
+    {
+        $bitString = BitString::fromString($bits);
+
+        try {
+            $operation($bitString);
+        } catch (\Throwable $e) {
+            $this->assertInstanceOf($exception, $e);
+            $this->assertSame($bits, $bitString->toString());
+
+            return;
+        }
+
+        $this->fail($exception.' expected');
     }
 }

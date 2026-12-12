@@ -12,22 +12,76 @@ use PHPUnit\Framework\TestCase;
 
 class DecimalConverterTest extends TestCase
 {
-    public function testToBitString(): void
+    #[DataProvider('dataToBitString')]
+    public function testToBitString(int $value, ?int $width, string $expected): void
     {
-        $converter = new DecimalConverter();
-        $bits = $converter->toBitString(181);
+        $bits = (new DecimalConverter($width))->toBitString($value);
 
         $this->assertInstanceOf(BitString::class, $bits);
-        $this->assertEquals('10110101', $bits->toString());
+        $this->assertSame($expected, $bits->toString());
     }
 
-    public function testToBitStringImmutable(): void
+    public static function dataToBitString(): \Generator
     {
-        $converter = new DecimalConverter();
-        $bits = $converter->toBitStringImmutable(181);
+        yield '0' => [0, null, '0'];
+        yield '1' => [1, null, '1'];
+        yield '5' => [5, null, '101'];
+        yield '16' => [16, null, '10000'];
+        yield '181' => [181, null, '10110101'];
+        yield '256' => [256, null, '100000000'];
+        yield '65535' => [65535, null, '1111111111111111'];
+        yield 'PHP_INT_MAX' => [PHP_INT_MAX, null, str_repeat('1', 63)];
+        yield '0 with width 4' => [0, 4, '0000'];
+        yield '5 with width 8' => [5, 8, '00000101'];
+        yield '255 with exact width 8' => [255, 8, '11111111'];
+        yield '1 with width 64' => [1, 64, str_repeat('0', 63).'1'];
+    }
+
+    #[DataProvider('dataToBitStringImmutable')]
+    public function testToBitStringImmutable(int $value, ?int $width, string $expected): void
+    {
+        $bits = (new DecimalConverter($width))->toBitStringImmutable($value);
 
         $this->assertInstanceOf(BitStringImmutable::class, $bits);
-        $this->assertEquals('10110101', $bits->toString());
+        $this->assertSame($expected, $bits->toString());
+    }
+
+    public static function dataToBitStringImmutable(): \Generator
+    {
+        yield from self::dataToBitString();
+    }
+
+    #[DataProvider('dataToBitStringException')]
+    public function testToBitStringException(mixed $value, ?int $width, string $message): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage($message);
+        (new DecimalConverter($width))->toBitString($value);
+    }
+
+    public static function dataToBitStringException(): \Generator
+    {
+        yield 'numeric string' => ['123', null, 'Value must be an integer'];
+        yield 'float' => [1.0, null, 'Value must be an integer'];
+        yield 'null' => [null, null, 'Value must be an integer'];
+        yield 'negative' => [-1, null, 'Decimal number must be non-negative'];
+        yield 'PHP_INT_MIN' => [PHP_INT_MIN, null, 'Decimal number must be non-negative'];
+        yield 'width too small' => [255, 4, 'Width is too small for the decimal value'];
+        yield 'width too small by one' => [255, 7, 'Width is too small for the decimal value'];
+        yield '0 with width 0' => [0, 0, 'Width is too small for the decimal value'];
+    }
+
+    #[DataProvider('dataToBitStringImmutableException')]
+    public function testToBitStringImmutableException(mixed $value, ?int $width, string $message): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage($message);
+        (new DecimalConverter($width))->toBitStringImmutable($value);
+    }
+
+    public static function dataToBitStringImmutableException(): \Generator
+    {
+        yield from self::dataToBitStringException();
     }
 
     #[DataProvider('dataFromBitString')]
@@ -36,6 +90,7 @@ class DecimalConverterTest extends TestCase
         $converter = new DecimalConverter();
 
         $this->assertSame($expected, $converter->fromBitString(BitString::fromString($bits)));
+        $this->assertSame($expected, $converter->fromBitString(BitStringImmutable::fromString($bits)));
     }
 
     public static function dataFromBitString(): \Generator
@@ -67,161 +122,38 @@ class DecimalConverterTest extends TestCase
         yield '1000 bits' => [str_repeat('1', 1000)];
     }
 
-    public function testWithWidth(): void
+    #[DataProvider('dataWithWidth')]
+    public function testWithWidth(?int $initial, ?int $width, int $value, string $expected): void
     {
-        $converter = new DecimalConverter();
-        $converter->withWidth(8);
-        $bits = $converter->toBitString(5);
+        $converter = new DecimalConverter($initial);
 
-        $this->assertEquals('00000101', $bits->toString());
+        $this->assertSame($converter, $converter->withWidth($width));
+        $this->assertSame($expected, $converter->toBitString($value)->toString());
     }
 
-    public function testWithWidthExactMatch(): void
+    public static function dataWithWidth(): \Generator
     {
-        $converter = new DecimalConverter();
-        $converter->withWidth(8);
-        $bits = $converter->toBitString(255);
-
-        $this->assertEquals('11111111', $bits->toString());
+        yield 'set a width' => [null, 8, 5, '00000101'];
+        yield 'change the width' => [4, 8, 5, '00000101'];
+        yield 'reduce the width' => [8, 4, 5, '0101'];
+        yield 'remove the width' => [8, null, 5, '101'];
+        yield 'keep no width' => [null, null, 5, '101'];
     }
 
-    public function testWithoutWidth(): void
+    #[DataProvider('dataRoundTrip')]
+    public function testRoundTrip(int $value, ?int $width): void
     {
-        $converter = new DecimalConverter();
-        $converter->withWidth(null);
-        $bits = $converter->toBitString(5);
+        $converter = new DecimalConverter($width);
 
-        $this->assertEquals('101', $bits->toString());
+        $this->assertSame($value, $converter->fromBitString($converter->toBitString($value)));
     }
 
-    public function testZero(): void
+    public static function dataRoundTrip(): \Generator
     {
-        $converter = new DecimalConverter();
-        $bits = $converter->toBitString(0);
-
-        $this->assertEquals('0', $bits->toString());
-    }
-
-    public function testZeroWithWidth(): void
-    {
-        $converter = new DecimalConverter();
-        $converter->withWidth(4);
-        $bits = $converter->toBitString(0);
-
-        $this->assertEquals('0000', $bits->toString());
-    }
-
-    public function testOne(): void
-    {
-        $converter = new DecimalConverter();
-        $bits = $converter->toBitString(1);
-
-        $this->assertEquals('1', $bits->toString());
-    }
-
-    public function testPowerOfTwo(): void
-    {
-        $converter = new DecimalConverter();
-
-        $bits = $converter->toBitString(16);
-        $this->assertEquals('10000', $bits->toString());
-
-        $bits = $converter->toBitString(256);
-        $this->assertEquals('100000000', $bits->toString());
-    }
-
-    public function testLargeNumber(): void
-    {
-        $converter = new DecimalConverter();
-        $bits = $converter->toBitString(65535); // 0xFFFF
-
-        $this->assertEquals('1111111111111111', $bits->toString());
-    }
-
-    public function testThrowsOnInvalidType(): void
-    {
-        $converter = new DecimalConverter();
-
-        $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('Value must be an integer');
-        $converter->toBitString('123');
-    }
-
-    public function testThrowsOnNegative(): void
-    {
-        $converter = new DecimalConverter();
-
-        $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('Decimal number must be non-negative');
-        $converter->toBitString(-1);
-    }
-
-    public function testThrowsOnInsufficientWidth(): void
-    {
-        $converter = new DecimalConverter();
-        $converter->withWidth(4);
-
-        $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('Width is too small for the decimal value');
-        $converter->toBitString(255);
-    }
-
-    public function testThrowsOnInsufficientWidthByOne(): void
-    {
-        $converter = new DecimalConverter();
-        $converter->withWidth(7);
-
-        $this->expectException(\InvalidArgumentException::class);
-        $converter->toBitString(255); // Needs 8 bits
-    }
-
-    public function testRoundTrip(): void
-    {
-        $converter = new DecimalConverter();
-        $original = 181;
-
-        $bits = $converter->toBitString($original);
-        $result = $converter->fromBitString($bits);
-
-        $this->assertEquals($original, $result);
-    }
-
-    public function testRoundTripWithWidth(): void
-    {
-        $converter = new DecimalConverter();
-        $converter->withWidth(16);
-        $original = 181;
-
-        $bits = $converter->toBitString($original);
-        $result = $converter->fromBitString($bits);
-
-        $this->assertEquals($original, $result);
-    }
-
-    public function testRoundTripZero(): void
-    {
-        $converter = new DecimalConverter();
-
-        $bits = $converter->toBitString(0);
-        $result = $converter->fromBitString($bits);
-
-        $this->assertEquals(0, $result);
-    }
-
-    public function testMultipleWidthChanges(): void
-    {
-        $converter = new DecimalConverter();
-
-        $converter->withWidth(4);
-        $bits = $converter->toBitString(5);
-        $this->assertEquals('0101', $bits->toString());
-
-        $converter->withWidth(8);
-        $bits = $converter->toBitString(5);
-        $this->assertEquals('00000101', $bits->toString());
-
-        $converter->withWidth(null);
-        $bits = $converter->toBitString(5);
-        $this->assertEquals('101', $bits->toString());
+        yield '0' => [0, null];
+        yield '181' => [181, null];
+        yield '181 with width 16' => [181, 16];
+        yield 'PHP_INT_MAX' => [PHP_INT_MAX, null];
+        yield 'PHP_INT_MAX with width 64' => [PHP_INT_MAX, 64];
     }
 }

@@ -28,51 +28,79 @@ class CodewordConverterTest extends TestCase
     {
         yield 'no codeword' => [[], ''];
         yield 'one codeword' => [['1011'], '1011'];
+        yield 'one byte' => [['10110101'], '10110101'];
         yield 'two codewords' => [['1011', '0101'], '10110101'];
+        yield 'four codewords' => [['11', '00', '11', '00'], '11001100'];
         yield 'different lengths' => [['1', '00', '111', '0000'], '1001110000'];
         yield 'single bits' => [['1', '0', '1'], '101'];
         yield 'eight bytes' => [array_fill(0, 8, '10110101'), str_repeat('10110101', 8)];
     }
 
+    /**
+     * @param array<string> $codewords
+     */
+    #[DataProvider('dataToBitStringImmutable')]
+    public function testToBitStringImmutable(array $codewords, string $expected): void
+    {
+        $bits = (new CodewordConverter())->toBitStringImmutable($codewords);
+
+        $this->assertInstanceOf(BitStringImmutable::class, $bits);
+        $this->assertSame($expected, $bits->toString());
+    }
+
+    public static function dataToBitStringImmutable(): \Generator
+    {
+        yield from self::dataToBitString();
+    }
+
     #[DataProvider('dataToBitStringException')]
-    public function testToBitStringException(mixed $value): void
+    public function testToBitStringException(mixed $value, string $message): void
     {
         $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage($message);
         (new CodewordConverter())->toBitString($value);
     }
 
     public static function dataToBitStringException(): \Generator
     {
-        yield 'not an array' => ['10110101'];
-        yield 'int codeword' => [[1, '10']];
-        yield 'bool codeword' => [['10', true]];
-        yield 'float codeword' => [['10', 1.0]];
-        yield 'null codeword' => [['10', null]];
-        yield 'nested array' => [['10', ['1']]];
-        yield 'empty codeword' => [['10', '']];
-        yield 'invalid character' => [['10', '12']];
-        yield 'codeword with space' => [['10', '1 0']];
-        yield 'codeword with trailing newline' => [['10', "01\n"]];
+        $invalidCodeword = 'Each codeword must be a non-empty string of 0s and 1s';
+
+        yield 'not an array' => ['10110101', 'Value must be an array'];
+        yield 'null' => [null, 'Value must be an array'];
+        yield 'int codeword' => [[1, '10'], $invalidCodeword];
+        yield 'bool codeword' => [['10', true], $invalidCodeword];
+        yield 'float codeword' => [['10', 1.0], $invalidCodeword];
+        yield 'null codeword' => [['10', null], $invalidCodeword];
+        yield 'nested array' => [['10', ['1']], $invalidCodeword];
+        yield 'empty codeword' => [['10', ''], $invalidCodeword];
+        yield 'invalid character' => [['10', '12'], $invalidCodeword];
+        yield 'codeword with space' => [['10', '1 0'], $invalidCodeword];
+        yield 'codeword with trailing newline' => [['10', "01\n"], $invalidCodeword];
     }
 
-    public function testToBitStringImmutable(): void
+    #[DataProvider('dataToBitStringImmutableException')]
+    public function testToBitStringImmutableException(mixed $value, string $message): void
     {
-        $converter = new CodewordConverter();
-        $bits = $converter->toBitStringImmutable(['1011', '0101']);
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage($message);
+        (new CodewordConverter())->toBitStringImmutable($value);
+    }
 
-        $this->assertInstanceOf(BitStringImmutable::class, $bits);
-        $this->assertEquals('10110101', $bits->toString());
+    public static function dataToBitStringImmutableException(): \Generator
+    {
+        yield from self::dataToBitStringException();
     }
 
     /**
      * @param array<string> $expected
      */
     #[DataProvider('dataFromBitString')]
-    public function testFromBitString(string $bits, int $wordLength, bool $pad, array $expected): void
+    public function testFromBitString(string $bits, ?int $wordLength, bool $pad, array $expected): void
     {
-        $converter = new CodewordConverter($wordLength, $pad);
+        $converter = null === $wordLength ? new CodewordConverter() : new CodewordConverter($wordLength, $pad);
 
         $this->assertSame($expected, $converter->fromBitString(BitString::fromString($bits)));
+        $this->assertSame($expected, $converter->fromBitString(BitStringImmutable::fromString($bits)));
     }
 
     public static function dataFromBitString(): \Generator
@@ -83,203 +111,92 @@ class CodewordConverterTest extends TestCase
         yield '1 bit, words of 1' => ['1', 1, true, ['1']];
         yield '1 bit, words of 8, with padding' => ['1', 8, true, ['10000000']];
         yield '1 bit, words of 8, without padding' => ['1', 8, false, ['1']];
+        yield '4 bits, words of 1' => ['1011', 1, true, ['1', '0', '1', '1']];
+        yield '8 bits, words of 2' => ['10110101', 2, true, ['10', '11', '01', '01']];
         yield '8 bits, words of 4' => ['10110101', 4, true, ['1011', '0101']];
+        yield '8 bits, words of 4, exact match without padding' => ['10110101', 4, false, ['1011', '0101']];
         yield '8 bits, words of 8' => ['10110101', 8, true, ['10110101']];
         yield '8 bits, words of 1' => ['10110101', 1, false, ['1', '0', '1', '1', '0', '1', '0', '1']];
         yield '6 bits, words of 4, with padding' => ['101101', 4, true, ['1011', '0100']];
         yield '6 bits, words of 4, without padding' => ['101101', 4, false, ['1011', '01']];
         yield '9 bits, words of 8, with padding' => ['101101011', 8, true, ['10110101', '10000000']];
         yield '64 bits, words of 8' => [str_repeat('10110101', 8), 8, true, array_fill(0, 8, '10110101')];
+        yield '800 bits, words of 8' => [str_repeat('10110101', 100), 8, true, array_fill(0, 100, '10110101')];
+        yield 'default: words of 8 with padding' => ['1011010110', null, true, ['10110101', '10000000']];
     }
 
-    public function testWithPaddingEnabled(): void
+    #[DataProvider('dataFromBitStringException')]
+    public function testFromBitStringException(int $wordLength): void
     {
-        $converter = new CodewordConverter();
-        $converter->withWordLength(4)->withPadding(true);
-        $bits = BitString::fromString('101101');
-
-        $codewords = $converter->fromBitString($bits);
-        $this->assertEquals(['1011', '0100'], $codewords);
-    }
-
-    public function testWithPaddingDisabled(): void
-    {
-        $converter = new CodewordConverter();
-        $converter->withWordLength(4)->withPadding(false);
-        $bits = BitString::fromString('101101');
-
-        $codewords = $converter->fromBitString($bits);
-        $this->assertEquals(['1011', '01'], $codewords);
-    }
-
-    public function testWordLength2(): void
-    {
-        $converter = new CodewordConverter();
-        $converter->withWordLength(2);
-        $bits = BitString::fromString('10110101');
-
-        $this->assertEquals(['10', '11', '01', '01'], $converter->fromBitString($bits));
-    }
-
-    public function testWordLength8(): void
-    {
-        $converter = new CodewordConverter();
-        $converter->withWordLength(8);
-        $bits = BitString::fromString('10110101');
-
-        $this->assertEquals(['10110101'], $converter->fromBitString($bits));
-    }
-
-    public function testWordLength1(): void
-    {
-        $converter = new CodewordConverter();
-        $converter->withWordLength(1);
-        $bits = BitString::fromString('1011');
-
-        $this->assertEquals(['1', '0', '1', '1'], $converter->fromBitString($bits));
-    }
-
-    public function testSingleCodeword(): void
-    {
-        $converter = new CodewordConverter();
-        $bits = $converter->toBitString(['10110101']);
-
-        $this->assertEquals('10110101', $bits->toString());
-    }
-
-    public function testMultipleCodewords(): void
-    {
-        $converter = new CodewordConverter();
-        $bits = $converter->toBitString(['11', '00', '11', '00']);
-
-        $this->assertEquals('11001100', $bits->toString());
-    }
-
-    public function testVariableLengthCodewords(): void
-    {
-        $converter = new CodewordConverter();
-        $bits = $converter->toBitString(['1', '00', '111', '0000']);
-
-        $this->assertEquals('1001110000', $bits->toString());
-    }
-
-    public function testPaddingWithExactMatch(): void
-    {
-        $converter = new CodewordConverter();
-        $converter->withWordLength(4)->withPadding(true);
-        $bits = BitString::fromString('10110101'); // Exactly 8 bits
-
-        $codewords = $converter->fromBitString($bits);
-        $this->assertEquals(['1011', '0101'], $codewords);
-    }
-
-    public function testThrowsOnInvalidType(): void
-    {
-        $converter = new CodewordConverter();
-
-        $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('Value must be an array');
-        $converter->toBitString('not-an-array');
-    }
-
-    public function testThrowsOnInvalidWordLength(): void
-    {
-        $converter = new CodewordConverter();
-        $converter->withWordLength(0);
-        $bits = BitString::fromString('1011');
-
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('Word length must be at least 1');
-        $converter->fromBitString($bits);
+        (new CodewordConverter($wordLength))->fromBitString(BitString::fromString('1011'));
     }
 
-    public function testRoundTrip(): void
+    public static function dataFromBitStringException(): \Generator
     {
-        $converter = new CodewordConverter();
-        $converter->withWordLength(4)->withPadding(true);
-        $original = ['1011', '0101'];
-
-        $bits = $converter->toBitString($original);
-        $result = $converter->fromBitString($bits);
-
-        $this->assertEquals($original, $result);
+        yield 'word length 0' => [0];
+        yield 'word length -1' => [-1];
     }
 
-    public function testRoundTripWithoutPadding(): void
+    /**
+     * @param array<string> $expected
+     */
+    #[DataProvider('dataWithWordLength')]
+    public function testWithWordLength(int $initial, int $wordLength, string $bits, array $expected): void
     {
-        $converter = new CodewordConverter();
-        $converter->withWordLength(4)->withPadding(false);
-        $original = ['1011', '0101'];
+        $converter = new CodewordConverter($initial);
 
-        $bits = $converter->toBitString($original);
-        $result = $converter->fromBitString($bits);
-
-        $this->assertEquals($original, $result);
+        $this->assertSame($converter, $converter->withWordLength($wordLength));
+        $this->assertSame($expected, $converter->fromBitString(BitString::fromString($bits)));
     }
 
-    public function testRoundTripWithPadding(): void
+    public static function dataWithWordLength(): \Generator
     {
-        $converter = new CodewordConverter();
-        $converter->withWordLength(4)->withPadding(true);
-
-        // Input has incomplete last word
-        $bits = $converter->toBitString(['1011', '01']);
-        $result = $converter->fromBitString($bits);
-
-        // Should pad the last word
-        $this->assertEquals(['1011', '0100'], $result);
+        yield 'from 8 to 2' => [8, 2, '10110101', ['10', '11', '01', '01']];
+        yield 'from 2 to 4' => [2, 4, '10110101', ['1011', '0101']];
+        yield 'from 4 to 8' => [4, 8, '10110101', ['10110101']];
+        yield 'same word length' => [4, 4, '10110101', ['1011', '0101']];
     }
 
-    public function testDefaultWordLength(): void
+    /**
+     * @param array<string> $expected
+     */
+    #[DataProvider('dataWithPadding')]
+    public function testWithPadding(bool $initial, bool $pad, string $bits, array $expected): void
     {
-        $converter = new CodewordConverter();
-        $bits = BitString::fromString('1011010110110101');
+        $converter = new CodewordConverter(4, $initial);
 
-        // Default word length is 8
-        $codewords = $converter->fromBitString($bits);
-        $this->assertEquals(['10110101', '10110101'], $codewords);
+        $this->assertSame($converter, $converter->withPadding($pad));
+        $this->assertSame($expected, $converter->fromBitString(BitString::fromString($bits)));
     }
 
-    public function testChangeWordLengthMultipleTimes(): void
+    public static function dataWithPadding(): \Generator
     {
-        $converter = new CodewordConverter();
-        $bits = BitString::fromString('10110101');
-
-        $converter->withWordLength(2);
-        $this->assertEquals(['10', '11', '01', '01'], $converter->fromBitString($bits));
-
-        $converter->withWordLength(4);
-        $this->assertEquals(['1011', '0101'], $converter->fromBitString($bits));
-
-        $converter->withWordLength(8);
-        $this->assertEquals(['10110101'], $converter->fromBitString($bits));
+        yield 'enable padding' => [false, true, '101101', ['1011', '0100']];
+        yield 'disable padding' => [true, false, '101101', ['1011', '01']];
+        yield 'keep padding' => [true, true, '101101', ['1011', '0100']];
+        yield 'exact match is not padded' => [false, true, '10110101', ['1011', '0101']];
     }
 
-    public function testPaddingToggle(): void
+    /**
+     * @param array<string> $codewords
+     * @param array<string> $expected
+     */
+    #[DataProvider('dataRoundTrip')]
+    public function testRoundTrip(array $codewords, int $wordLength, bool $pad, array $expected): void
     {
-        $converter = new CodewordConverter();
-        $converter->withWordLength(4);
-        $bits = BitString::fromString('101101');
+        $converter = new CodewordConverter($wordLength, $pad);
 
-        $converter->withPadding(true);
-        $this->assertEquals(['1011', '0100'], $converter->fromBitString($bits));
-
-        $converter->withPadding(false);
-        $this->assertEquals(['1011', '01'], $converter->fromBitString($bits));
+        $this->assertSame($expected, $converter->fromBitString($converter->toBitString($codewords)));
     }
 
-    public function testLargeBitString(): void
+    public static function dataRoundTrip(): \Generator
     {
-        $converter = new CodewordConverter();
-        $converter->withWordLength(8);
-
-        $large = str_repeat('10110101', 100); // 800 bits
-        $bits = BitString::fromString($large);
-
-        $codewords = $converter->fromBitString($bits);
-        $this->assertCount(100, $codewords);
-        foreach ($codewords as $codeword) {
-            $this->assertEquals('10110101', $codeword);
-        }
+        yield 'full words with padding' => [['1011', '0101'], 4, true, ['1011', '0101']];
+        yield 'full words without padding' => [['1011', '0101'], 4, false, ['1011', '0101']];
+        yield 'incomplete last word with padding' => [['1011', '01'], 4, true, ['1011', '0100']];
+        yield 'incomplete last word without padding' => [['1011', '01'], 4, false, ['1011', '01']];
+        yield 'no codeword' => [[], 4, true, []];
     }
 }
