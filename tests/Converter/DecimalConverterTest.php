@@ -12,6 +12,8 @@ use PHPUnit\Framework\TestCase;
 
 class DecimalConverterTest extends TestCase
 {
+    use CapturesDeprecationsTrait;
+
     #[DataProvider('dataToBitString')]
     public function testToBitString(int $value, ?int $width, string $expected): void
     {
@@ -122,22 +124,40 @@ class DecimalConverterTest extends TestCase
         yield '1000 bits' => [str_repeat('1', 1000)];
     }
 
-    #[DataProvider('dataWithWidth')]
-    public function testWithWidth(?int $initial, ?int $width, int $value, string $expected): void
+    #[DataProvider('dataSetWidth')]
+    public function testSetWidth(?int $initial, ?int $width, int $value, string $expected): void
     {
         $converter = new DecimalConverter($initial);
+        [$result, $deprecations] = $this->captureDeprecations(static fn () => $converter->setWidth($width));
 
-        $this->assertSame($converter, $converter->withWidth($width));
+        $this->assertSame($converter, $result);
+        $this->assertSame([], $deprecations);
         $this->assertSame($expected, $converter->toBitString($value)->toString());
     }
 
-    public static function dataWithWidth(): \Generator
+    public static function dataSetWidth(): \Generator
     {
         yield 'set a width' => [null, 8, 5, '00000101'];
         yield 'change the width' => [4, 8, 5, '00000101'];
         yield 'reduce the width' => [8, 4, 5, '0101'];
         yield 'remove the width' => [8, null, 5, '101'];
         yield 'keep no width' => [null, null, 5, '101'];
+    }
+
+    #[DataProvider('dataWithWidth')]
+    public function testWithWidth(?int $initial, ?int $width, int $value, string $expected): void
+    {
+        $converter = new DecimalConverter($initial);
+        [$result, $deprecations] = $this->captureDeprecations(static fn () => $converter->withWidth($width));
+
+        $this->assertSame($converter, $result);
+        $this->assertDeprecatedFor($deprecations, DecimalConverter::class, 'withWidth', 'setWidth');
+        $this->assertSame($expected, $converter->toBitString($value)->toString());
+    }
+
+    public static function dataWithWidth(): \Generator
+    {
+        yield from self::dataSetWidth();
     }
 
     #[DataProvider('dataRoundTrip')]

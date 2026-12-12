@@ -57,7 +57,7 @@ $immutable = $hexConverter->toBitStringImmutable('B5');       // BitStringImmuta
 $hex = $hexConverter->fromBitString($bits);                   // 'B5'
 
 // With prefix
-$hexConverter->withPrefix(true);
+$hexConverter->setPrefix(true);
 $hex = $hexConverter->fromBitString($bits);                   // '0xB5'
 
 // Decimal
@@ -67,12 +67,12 @@ $immutable = $decConverter->toBitStringImmutable(181);        // BitStringImmuta
 $decimal = $decConverter->fromBitString($bits);               // 181
 
 // With fixed width
-$decConverter->withWidth(8);
+$decConverter->setWidth(8);
 $bits = $decConverter->toBitString(5);                        // '00000101'
 
 // Codewords
 $cwConverter = new CodewordConverter();
-$cwConverter->withWordLength(4);
+$cwConverter->setWordLength(4);
 $bits = $cwConverter->toBitString(['1011', '0101']);          // BitString (mutable)
 $immutable = $cwConverter->toBitStringImmutable(['1011', '0101']); // BitStringImmutable
 $codewords = $cwConverter->fromBitString($bits);              // ['1011', '0101']
@@ -85,6 +85,8 @@ $array = $bitsConverter->fromBitString($bits);                // [1, 0, 1, 1]
 ```
 
 `BitsConverter` accepts `0`, `1`, `'0'`, `'1'`, `true`, `false`, `0.0` and `1.0` as bits; any other value (`2`, `'11'`, `'abc'`, `1.5`, …) throws an `InvalidArgumentException`.
+
+The `set*()` methods (`setPrefix()`, `setWidth()`, `setWordLength()`, `setPadding()`) change the converter itself and return it. The older `with*()` methods do the same, but they are deprecated since 1.6.0: in 2.0.0, `withPrefix()`, `withWidth()`, `withWordLength()` and `withPadding()` will leave the converter unchanged and return a modified copy.
 
 ### Mutable vs Immutable
 

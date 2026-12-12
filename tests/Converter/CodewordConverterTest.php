@@ -12,6 +12,8 @@ use PHPUnit\Framework\TestCase;
 
 class CodewordConverterTest extends TestCase
 {
+    use CapturesDeprecationsTrait;
+
     /**
      * @param array<string> $codewords
      */
@@ -142,16 +144,18 @@ class CodewordConverterTest extends TestCase
     /**
      * @param array<string> $expected
      */
-    #[DataProvider('dataWithWordLength')]
-    public function testWithWordLength(int $initial, int $wordLength, string $bits, array $expected): void
+    #[DataProvider('dataSetWordLength')]
+    public function testSetWordLength(int $initial, int $wordLength, string $bits, array $expected): void
     {
         $converter = new CodewordConverter($initial);
+        [$result, $deprecations] = $this->captureDeprecations(static fn () => $converter->setWordLength($wordLength));
 
-        $this->assertSame($converter, $converter->withWordLength($wordLength));
+        $this->assertSame($converter, $result);
+        $this->assertSame([], $deprecations);
         $this->assertSame($expected, $converter->fromBitString(BitString::fromString($bits)));
     }
 
-    public static function dataWithWordLength(): \Generator
+    public static function dataSetWordLength(): \Generator
     {
         yield 'from 8 to 2' => [8, 2, '10110101', ['10', '11', '01', '01']];
         yield 'from 2 to 4' => [2, 4, '10110101', ['1011', '0101']];
@@ -162,21 +166,61 @@ class CodewordConverterTest extends TestCase
     /**
      * @param array<string> $expected
      */
-    #[DataProvider('dataWithPadding')]
-    public function testWithPadding(bool $initial, bool $pad, string $bits, array $expected): void
+    #[DataProvider('dataWithWordLength')]
+    public function testWithWordLength(int $initial, int $wordLength, string $bits, array $expected): void
     {
-        $converter = new CodewordConverter(4, $initial);
+        $converter = new CodewordConverter($initial);
+        [$result, $deprecations] = $this->captureDeprecations(static fn () => $converter->withWordLength($wordLength));
 
-        $this->assertSame($converter, $converter->withPadding($pad));
+        $this->assertSame($converter, $result);
+        $this->assertDeprecatedFor($deprecations, CodewordConverter::class, 'withWordLength', 'setWordLength');
         $this->assertSame($expected, $converter->fromBitString(BitString::fromString($bits)));
     }
 
-    public static function dataWithPadding(): \Generator
+    public static function dataWithWordLength(): \Generator
+    {
+        yield from self::dataSetWordLength();
+    }
+
+    /**
+     * @param array<string> $expected
+     */
+    #[DataProvider('dataSetPadding')]
+    public function testSetPadding(bool $initial, bool $pad, string $bits, array $expected): void
+    {
+        $converter = new CodewordConverter(4, $initial);
+        [$result, $deprecations] = $this->captureDeprecations(static fn () => $converter->setPadding($pad));
+
+        $this->assertSame($converter, $result);
+        $this->assertSame([], $deprecations);
+        $this->assertSame($expected, $converter->fromBitString(BitString::fromString($bits)));
+    }
+
+    public static function dataSetPadding(): \Generator
     {
         yield 'enable padding' => [false, true, '101101', ['1011', '0100']];
         yield 'disable padding' => [true, false, '101101', ['1011', '01']];
         yield 'keep padding' => [true, true, '101101', ['1011', '0100']];
         yield 'exact match is not padded' => [false, true, '10110101', ['1011', '0101']];
+    }
+
+    /**
+     * @param array<string> $expected
+     */
+    #[DataProvider('dataWithPadding')]
+    public function testWithPadding(bool $initial, bool $pad, string $bits, array $expected): void
+    {
+        $converter = new CodewordConverter(4, $initial);
+        [$result, $deprecations] = $this->captureDeprecations(static fn () => $converter->withPadding($pad));
+
+        $this->assertSame($converter, $result);
+        $this->assertDeprecatedFor($deprecations, CodewordConverter::class, 'withPadding', 'setPadding');
+        $this->assertSame($expected, $converter->fromBitString(BitString::fromString($bits)));
+    }
+
+    public static function dataWithPadding(): \Generator
+    {
+        yield from self::dataSetPadding();
     }
 
     /**
