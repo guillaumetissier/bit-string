@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.4] - 2026-12-12
+
+### Fixed
+- `HexConverter` no longer drops the leading zeros after the `0x` prefix: `0x00FF` now gives 16 bits (it gave 8) and `0x0` gives `0000` (it threw an exception). Only the prefix is removed, instead of every leading `0` and `x`
+- `HexConverter` now rejects a doubled prefix such as `0x0xB5` (it was read as `B5`)
+- `HexConverter` also accepts the uppercase prefix `0X`
+
 ## [1.5.3] - 2026-12-12
 
 ### Fixed
