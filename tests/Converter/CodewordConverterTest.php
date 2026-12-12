@@ -12,13 +12,47 @@ use PHPUnit\Framework\TestCase;
 
 class CodewordConverterTest extends TestCase
 {
-    public function testToBitString(): void
+    /**
+     * @param array<string> $codewords
+     */
+    #[DataProvider('dataToBitString')]
+    public function testToBitString(array $codewords, string $expected): void
     {
-        $converter = new CodewordConverter();
-        $bits = $converter->toBitString(['1011', '0101']);
+        $bits = (new CodewordConverter())->toBitString($codewords);
 
         $this->assertInstanceOf(BitString::class, $bits);
-        $this->assertEquals('10110101', $bits->toString());
+        $this->assertSame($expected, $bits->toString());
+    }
+
+    public static function dataToBitString(): \Generator
+    {
+        yield 'no codeword' => [[], ''];
+        yield 'one codeword' => [['1011'], '1011'];
+        yield 'two codewords' => [['1011', '0101'], '10110101'];
+        yield 'different lengths' => [['1', '00', '111', '0000'], '1001110000'];
+        yield 'single bits' => [['1', '0', '1'], '101'];
+        yield 'eight bytes' => [array_fill(0, 8, '10110101'), str_repeat('10110101', 8)];
+    }
+
+    #[DataProvider('dataToBitStringException')]
+    public function testToBitStringException(mixed $value): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        (new CodewordConverter())->toBitString($value);
+    }
+
+    public static function dataToBitStringException(): \Generator
+    {
+        yield 'not an array' => ['10110101'];
+        yield 'int codeword' => [[1, '10']];
+        yield 'bool codeword' => [['10', true]];
+        yield 'float codeword' => [['10', 1.0]];
+        yield 'null codeword' => [['10', null]];
+        yield 'nested array' => [['10', ['1']]];
+        yield 'empty codeword' => [['10', '']];
+        yield 'invalid character' => [['10', '12']];
+        yield 'codeword with space' => [['10', '1 0']];
+        yield 'codeword with trailing newline' => [['10', "01\n"]];
     }
 
     public function testToBitStringImmutable(): void

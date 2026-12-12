@@ -26,13 +26,7 @@ final class CodewordConverter implements ConverterInterface
      */
     public function toBitString(mixed $value): BitString
     {
-        if (!is_array($value)) {
-            throw new \InvalidArgumentException('Value must be an array');
-        }
-
-        $binary = implode('', $value);
-
-        return BitString::fromString($binary);
+        return BitString::fromString($this->joinCodewords($value));
     }
 
     /**
@@ -44,13 +38,7 @@ final class CodewordConverter implements ConverterInterface
      */
     public function toBitStringImmutable(mixed $value): BitStringImmutable
     {
-        if (!is_array($value)) {
-            throw new \InvalidArgumentException('Value must be an array');
-        }
-
-        $binary = implode('', $value);
-
-        return BitStringImmutable::fromString($binary);
+        return BitStringImmutable::fromString($this->joinCodewords($value));
     }
 
     /**
@@ -104,5 +92,27 @@ final class CodewordConverter implements ConverterInterface
         $this->pad = $pad;
 
         return $this;
+    }
+
+    /**
+     * Join the codewords into one binary string.
+     * Each codeword must be a non-empty string of 0s and 1s; codewords may have different lengths.
+     *
+     * @throws \InvalidArgumentException If value is not an array of codewords
+     */
+    private function joinCodewords(mixed $value): string
+    {
+        if (!is_array($value)) {
+            throw new \InvalidArgumentException('Value must be an array');
+        }
+
+        foreach ($value as $codeword) {
+            // implode() alone accepted ints and booleans: [1, '10', true] gave '1101'
+            if (!is_string($codeword) || !preg_match('/\A[01]+\z/', $codeword)) {
+                throw new \InvalidArgumentException('Each codeword must be a non-empty string of 0s and 1s');
+            }
+        }
+
+        return implode('', $value);
     }
 }

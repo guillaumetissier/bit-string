@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.7] - 2026-12-12
+
+### Fixed
+- `BitsConverter::toBitString()` / `toBitStringImmutable()` now accept only `0`, `1`, `'0'`, `'1'`, `true`, `false`, `0.0` and `1.0` as bits, and throw an `InvalidArgumentException` for anything else. Values were converted with `intval()`: `'abc'` silently became `0`, `1.999` became `1` and `'11'` gave two bits
+- `CodewordConverter::toBitString()` / `toBitStringImmutable()` now require every codeword to be a non-empty string of 0s and 1s: ints and booleans were accepted (`[1, '10', true]` gave `1101`). Codewords may still have different lengths
+
 ## [1.5.6] - 2026-12-12
 
 ### Fixed
