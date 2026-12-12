@@ -507,6 +507,7 @@ class BitStringImmutableTest extends TestCase
         yield '64 bits by 1' => [str_repeat('1', 64), 1, false, str_repeat('1', 63).'0'];
         yield '64 bits by 63' => [str_repeat('1', 64), 63, false, '1'.str_repeat('0', 63)];
         yield '64 bits by length' => [str_repeat('1', 64), 64, false, str_repeat('0', 64)];
+        yield 'circular empty by 3' => ['', 3, true, ''];
         yield 'circular 1 bit by 3' => ['1', 3, true, '1'];
         yield 'circular 4 bits by 0' => ['1011', 0, true, '1011'];
         yield 'circular 4 bits by 1' => ['1011', 1, true, '0111'];
@@ -561,6 +562,7 @@ class BitStringImmutableTest extends TestCase
         yield '64 bits by 1' => [str_repeat('1', 64), 1, false, '0'.str_repeat('1', 63)];
         yield '64 bits by 63' => [str_repeat('1', 64), 63, false, str_repeat('0', 63).'1'];
         yield '64 bits by length' => [str_repeat('1', 64), 64, false, str_repeat('0', 64)];
+        yield 'circular empty by 3' => ['', 3, true, ''];
         yield 'circular 1 bit by 3' => ['1', 3, true, '1'];
         yield 'circular 4 bits by 0' => ['1011', 0, true, '1011'];
         yield 'circular 4 bits by 1' => ['1011', 1, true, '1101'];
@@ -595,6 +597,9 @@ class BitStringImmutableTest extends TestCase
 
     public static function dataRotateLeft(): \Generator
     {
+        yield 'empty by 0' => ['', 0, ''];
+        yield 'empty by 3' => ['', 3, ''];
+        yield 'empty by -2' => ['', -2, ''];
         yield '1 bit by 0' => ['1', 0, '1'];
         yield '1 bit by 1' => ['1', 1, '1'];
         yield '1 bit by 5' => ['1', 5, '1'];
@@ -610,6 +615,10 @@ class BitStringImmutableTest extends TestCase
         yield '8 bits by 1000003' => ['10110101', 1000003, '10101101'];
         yield '64 bits by 1' => ['1'.str_repeat('0', 63), 1, str_repeat('0', 63).'1'];
         yield '64 bits by 63' => ['1'.str_repeat('0', 63), 63, '01'.str_repeat('0', 62)];
+        yield '4 bits by -1' => ['1011', -1, '1101'];
+        yield '4 bits by -5' => ['1011', -5, '1101'];
+        yield '8 bits by PHP_INT_MAX' => ['10110101', PHP_INT_MAX, '11011010'];
+        yield '8 bits by PHP_INT_MIN' => ['10110101', PHP_INT_MIN, '10110101'];
     }
 
     #[DataProvider('dataRotateRight')]
@@ -626,6 +635,9 @@ class BitStringImmutableTest extends TestCase
 
     public static function dataRotateRight(): \Generator
     {
+        yield 'empty by 0' => ['', 0, ''];
+        yield 'empty by 3' => ['', 3, ''];
+        yield 'empty by -2' => ['', -2, ''];
         yield '1 bit by 0' => ['1', 0, '1'];
         yield '1 bit by 1' => ['1', 1, '1'];
         yield '1 bit by 5' => ['1', 5, '1'];
@@ -641,6 +653,10 @@ class BitStringImmutableTest extends TestCase
         yield '8 bits by 1000003' => ['10110101', 1000003, '10110110'];
         yield '64 bits by 1' => [str_repeat('0', 63).'1', 1, '1'.str_repeat('0', 63)];
         yield '64 bits by 63' => [str_repeat('0', 63).'1', 63, str_repeat('0', 62).'10'];
+        yield '4 bits by -1' => ['1011', -1, '0111'];
+        yield '4 bits by -5' => ['1011', -5, '0111'];
+        yield '8 bits by PHP_INT_MAX' => ['10110101', PHP_INT_MAX, '01101011'];
+        yield '8 bits by PHP_INT_MIN' => ['10110101', PHP_INT_MIN, '10110101'];
     }
 
     #[DataProvider('dataPopCount')]

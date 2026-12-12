@@ -189,10 +189,7 @@ final class BitStringImmutable extends AbstractBitString
      */
     public function rotateLeft(int $positions): self
     {
-        $length = strlen($this->bits);
-        $positions = $positions % $length;
-
-        return new self(substr($this->bits, $positions).substr($this->bits, 0, $positions));
+        return new self($this->calculateRotateLeft($positions));
     }
 
     /**
@@ -204,10 +201,7 @@ final class BitStringImmutable extends AbstractBitString
      */
     public function rotateRight(int $positions): self
     {
-        $length = strlen($this->bits);
-        $positions = $positions % $length;
-
-        return new self(substr($this->bits, -$positions).substr($this->bits, 0, -$positions));
+        return new self($this->calculateRotateRight($positions));
     }
 
     /**

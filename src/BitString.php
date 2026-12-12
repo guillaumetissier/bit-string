@@ -200,10 +200,7 @@ final class BitString extends AbstractBitString
      */
     public function rotateLeft(int $positions): self
     {
-        $length = strlen($this->bits);
-        $positions = $positions % $length;
-
-        $this->bits = substr($this->bits, $positions).substr($this->bits, 0, $positions);
+        $this->bits = $this->calculateRotateLeft($positions);
 
         return $this;
     }
@@ -217,10 +214,7 @@ final class BitString extends AbstractBitString
      */
     public function rotateRight(int $positions): self
     {
-        $length = strlen($this->bits);
-        $positions = $positions % $length;
-
-        $this->bits = substr($this->bits, -$positions).substr($this->bits, 0, -$positions);
+        $this->bits = $this->calculateRotateRight($positions);
 
         return $this;
     }

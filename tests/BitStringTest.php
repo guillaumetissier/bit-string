@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Guillaumetissier\BitString\Tests;
 
 use Guillaumetissier\BitString\BitString;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class BitStringTest extends TestCase
@@ -122,6 +123,50 @@ class BitStringTest extends TestCase
         $bits->rotateRight(2);
 
         $this->assertEquals('01101101', $bits->toString());
+    }
+
+    #[DataProvider('dataRotateLeft')]
+    public function testRotateLeft(string $bits, int $positions, string $expected): void
+    {
+        $bitString = BitString::fromString($bits);
+        $result = $bitString->rotateLeft($positions);
+
+        $this->assertSame($bitString, $result);
+        $this->assertSame($expected, $bitString->toString());
+    }
+
+    public static function dataRotateLeft(): \Generator
+    {
+        yield 'empty by 0' => ['', 0, ''];
+        yield 'empty by 3' => ['', 3, ''];
+        yield 'empty by -2' => ['', -2, ''];
+        yield '1 bit by 1' => ['1', 1, '1'];
+        yield '4 bits by 1' => ['1011', 1, '0111'];
+        yield '4 bits by length' => ['1011', 4, '1011'];
+        yield '4 bits by -1' => ['1011', -1, '1101'];
+        yield '8 bits by 2' => ['10110101', 2, '11010110'];
+    }
+
+    #[DataProvider('dataRotateRight')]
+    public function testRotateRight(string $bits, int $positions, string $expected): void
+    {
+        $bitString = BitString::fromString($bits);
+        $result = $bitString->rotateRight($positions);
+
+        $this->assertSame($bitString, $result);
+        $this->assertSame($expected, $bitString->toString());
+    }
+
+    public static function dataRotateRight(): \Generator
+    {
+        yield 'empty by 0' => ['', 0, ''];
+        yield 'empty by 3' => ['', 3, ''];
+        yield 'empty by -2' => ['', -2, ''];
+        yield '1 bit by 1' => ['1', 1, '1'];
+        yield '4 bits by 1' => ['1011', 1, '1101'];
+        yield '4 bits by length' => ['1011', 4, '1011'];
+        yield '4 bits by -1' => ['1011', -1, '0111'];
+        yield '8 bits by 2' => ['10110101', 2, '01101101'];
     }
 
     public function testPrependMutatesInstance(): void

@@ -106,6 +106,7 @@ interface BitStringInterface extends \Stringable
 
     /**
      * Rotate bits to the left (circular shift).
+     * A negative number of positions rotates to the right; an empty bit string stays empty.
      * Note: Returns new instance for immutable, same instance for mutable.
      *
      * @param int $positions Number of positions to rotate
@@ -114,6 +115,7 @@ interface BitStringInterface extends \Stringable
 
     /**
      * Rotate bits to the right (circular shift).
+     * A negative number of positions rotates to the left; an empty bit string stays empty.
      * Note: Returns new instance for immutable, same instance for mutable.
      *
      * @param int $positions Number of positions to rotate

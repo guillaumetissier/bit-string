@@ -315,6 +315,46 @@ abstract class AbstractBitString implements BitStringInterface
         return str_repeat('0', $positions).substr($this->bits, 0, $length - $positions);
     }
 
+    /**
+     * Rotate the bits to the left (circular shift).
+     * A negative number of positions rotates to the right; an empty bit string stays empty.
+     */
+    protected function calculateRotateLeft(int $positions): string
+    {
+        $length = strlen($this->bits);
+        if (0 === $length) {
+            return '';
+        }
+
+        $positions = $this->normalizeRotation($positions, $length);
+
+        return substr($this->bits, $positions).substr($this->bits, 0, $positions);
+    }
+
+    /**
+     * Rotate the bits to the right (circular shift).
+     * A negative number of positions rotates to the left; an empty bit string stays empty.
+     */
+    protected function calculateRotateRight(int $positions): string
+    {
+        $length = strlen($this->bits);
+        if (0 === $length) {
+            return '';
+        }
+
+        $split = $length - $this->normalizeRotation($positions, $length);
+
+        return substr($this->bits, $split).substr($this->bits, 0, $split);
+    }
+
+    /**
+     * Bring a number of positions into [0, length).
+     */
+    private function normalizeRotation(int $positions, int $length): int
+    {
+        return (($positions % $length) + $length) % $length;
+    }
+
     protected function createPaddedString(int $length, bool $prepend): string
     {
         return str_pad($this->bits, $length, '0', $prepend ? STR_PAD_LEFT : STR_PAD_RIGHT);
