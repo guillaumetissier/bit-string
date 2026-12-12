@@ -7,6 +7,7 @@ namespace Guillaumetissier\BitString\Tests\Converter;
 use Guillaumetissier\BitString\BitString;
 use Guillaumetissier\BitString\BitStringImmutable;
 use Guillaumetissier\BitString\Converter\CodewordConverter;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class CodewordConverterTest extends TestCase
@@ -29,13 +30,32 @@ class CodewordConverterTest extends TestCase
         $this->assertEquals('10110101', $bits->toString());
     }
 
-    public function testFromBitString(): void
+    /**
+     * @param array<string> $expected
+     */
+    #[DataProvider('dataFromBitString')]
+    public function testFromBitString(string $bits, int $wordLength, bool $pad, array $expected): void
     {
-        $converter = new CodewordConverter();
-        $converter->withWordLength(4);
-        $bits = BitString::fromString('10110101');
+        $converter = new CodewordConverter($wordLength, $pad);
 
-        $this->assertEquals(['1011', '0101'], $converter->fromBitString($bits));
+        $this->assertSame($expected, $converter->fromBitString(BitString::fromString($bits)));
+    }
+
+    public static function dataFromBitString(): \Generator
+    {
+        yield 'empty with padding' => ['', 8, true, []];
+        yield 'empty without padding' => ['', 8, false, []];
+        yield 'empty with words of 1' => ['', 1, true, []];
+        yield '1 bit, words of 1' => ['1', 1, true, ['1']];
+        yield '1 bit, words of 8, with padding' => ['1', 8, true, ['10000000']];
+        yield '1 bit, words of 8, without padding' => ['1', 8, false, ['1']];
+        yield '8 bits, words of 4' => ['10110101', 4, true, ['1011', '0101']];
+        yield '8 bits, words of 8' => ['10110101', 8, true, ['10110101']];
+        yield '8 bits, words of 1' => ['10110101', 1, false, ['1', '0', '1', '1', '0', '1', '0', '1']];
+        yield '6 bits, words of 4, with padding' => ['101101', 4, true, ['1011', '0100']];
+        yield '6 bits, words of 4, without padding' => ['101101', 4, false, ['1011', '01']];
+        yield '9 bits, words of 8, with padding' => ['101101011', 8, true, ['10110101', '10000000']];
+        yield '64 bits, words of 8' => [str_repeat('10110101', 8), 8, true, array_fill(0, 8, '10110101')];
     }
 
     public function testWithPaddingEnabled(): void
