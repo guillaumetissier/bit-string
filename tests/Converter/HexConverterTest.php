@@ -99,6 +99,9 @@ class HexConverterTest extends TestCase
 
     public static function dataFromBitString(): \Generator
     {
+        yield 'empty' => [BitString::empty(), false, ''];
+        yield 'empty with prefix' => [BitString::empty(), true, '0x'];
+        yield 'empty immutable' => [BitStringImmutable::empty(), false, ''];
         yield '4 bits 0' => [BitString::fromString('0000'), false, '0'];
         yield '4 bits F' => [BitString::fromString('1111'), false, 'F'];
         yield '8 bits' => [BitString::fromString('10110101'), false, 'B5'];
