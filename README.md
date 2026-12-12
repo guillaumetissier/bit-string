@@ -22,15 +22,15 @@ composer require guillaumetissier/bit-string
 ### Creating BitStrings
 
 ```php
-use BitString\BitString;
-use BitString\BitStringImmutable;
+use Guillaumetissier\BitString\BitString;
+use Guillaumetissier\BitString\BitStringImmutable;
 
 // From binary string
 $mutable = BitString::fromString('10110101');
 $immutable = BitStringImmutable::fromString('10110101');
 
 // Factory methods
-$empty = BitSt:empty();                 // ''
+$empty = BitString::empty();            // ''
 $zeros = BitString::zeros(8);           // '00000000'
 $ones = BitStringImmutable::ones(8);    // '11111111'
 ```
@@ -38,10 +38,10 @@ $ones = BitStringImmutable::ones(8);    // '11111111'
 ### Using Converters
 
 ```php
-use BitString\Converter\BinaryConverter;
-use BitString\Converter\HexConverter;
-use BitString\Converter\DecimalConverter;
-use BitString\Converter\CodewordConverter;
+use Guillaumetissier\BitString\Converter\BinaryConverter;
+use Guillaumetissier\BitString\Converter\HexConverter;
+use Guillaumetissier\BitString\Converter\DecimalConverter;
+use Guillaumetissier\BitString\Converter\CodewordConverter;
 
 // Binary - returns mutable by default
 $binConverter = new BinaryConverter();
@@ -108,13 +108,15 @@ $result = BitStringImmutable::fromString('11')
 ### Bitwise Operations
 
 ```php
-$a = BitString::fromString('1100');
-$b = BitString::fromString('1010');
+// Immutable: each line starts again from $a = '1100'
+$a = BitStringImmutable::fromString('1100');
+$b = BitStringImmutable::fromString('1010');
 
-$a->and($b);        // '1000' (mutates $a)
-$a->or($b);         // '1110' (mutates $a)
-$a->xor($b);        // '0110' (mutates $a)
-$a->not();          // '0011' (mutates $a)
+$a->and($b);        // '1000'
+$a->or($b);         // '1110'
+$a->xor($b);        // '0110'
+$a->not();          // '0011'
+$a->and('1010');    // '1000' (a binary string works too)
 ```
 
 ### Bit Manipulation
