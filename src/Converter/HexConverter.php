@@ -43,6 +43,7 @@ final class HexConverter implements ConverterInterface
 
     /**
      * Convert a BitString to a hexadecimal string.
+     * An empty bit string gives no digit: '' (or '0x' with the prefix).
      */
     public function fromBitString(BitStringInterface $bitString): string
     {
@@ -53,8 +54,11 @@ final class HexConverter implements ConverterInterface
         $binary = str_repeat('0', $padding).$binary;
 
         $hex = '';
-        foreach (str_split($binary, 4) as $chunk) {
-            $hex .= dechex((int) bindec($chunk));
+        // str_split('') gives [''] before PHP 8.2 (and [] since): it produced a '0' digit on PHP 8.1
+        if ('' !== $binary) {
+            foreach (str_split($binary, 4) as $chunk) {
+                $hex .= dechex((int) bindec($chunk));
+            }
         }
 
         return ($this->addPrefix ? '0x' : '').strtoupper($hex);

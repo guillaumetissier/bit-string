@@ -5,7 +5,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.5.8] - 2026-12-12
+
+### Fixed
+- `HexConverter::fromBitString()` on an empty bit string now returns `''` (or `'0x'` with the prefix) on every PHP version: on PHP 8.1 it returned `'0'` (or `'0x0'`), because `str_split('')` gives `['']` before PHP 8.2
 
 ### Changed
 - README: the `use` statements now give the real namespace (`Guillaumetissier\BitString\...` instead of `BitString\...`), the `BitSt:empty()` typo is fixed, and the "Bitwise Operations" examples use `BitStringImmutable` so that each line starts from the same value (with the mutable `BitString`, the `or`, `xor` and `not` results shown were wrong)
