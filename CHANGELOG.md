@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.1] - 2026-12-12
+
+### Fixed
+- `shiftLeft` and `shiftRight` (non circular) now fill with 0s when shifting by the length or more, instead of wrapping the positions modulo the length
+- `shiftRight(0)` (and right shifts by a multiple of the length) no longer empty the bit string
+- Negative positions for a non circular shift now throw an `InvalidArgumentException` instead of a `ValueError`
+
 ## [1.3.1] - 2026-02-04
 
 ### Fixed

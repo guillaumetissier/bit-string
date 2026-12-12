@@ -216,6 +216,53 @@ class BitStringImmutableTest extends TestCase
         $this->assertEquals('00101101', $result->toString());
     }
 
+    public function testShiftByZeroKeepsBits(): void
+    {
+        $bits = BitStringImmutable::fromString('1011');
+        $this->assertEquals('1011', $bits->shiftLeft(0)->toString());
+        $this->assertEquals('1011', $bits->shiftRight(0)->toString());
+    }
+
+    public function testShiftByLengthGivesZeros(): void
+    {
+        $bits = BitStringImmutable::fromString('1011');
+        $this->assertEquals('0000', $bits->shiftLeft(4)->toString());
+        $this->assertEquals('0000', $bits->shiftRight(4)->toString());
+    }
+
+    public function testShiftByMoreThanLengthGivesZeros(): void
+    {
+        $bits = BitStringImmutable::fromString('1011');
+        $this->assertEquals('0000', $bits->shiftLeft(5)->toString());
+        $this->assertEquals('0000', $bits->shiftRight(9)->toString());
+    }
+
+    public function testShiftEmptyBitString(): void
+    {
+        $bits = BitStringImmutable::empty();
+        $this->assertEquals('', $bits->shiftLeft(3)->toString());
+        $this->assertEquals('', $bits->shiftRight(3)->toString());
+    }
+
+    public function testShiftLeftNegativeThrows(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        BitStringImmutable::fromString('1011')->shiftLeft(-1);
+    }
+
+    public function testShiftRightNegativeThrows(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        BitStringImmutable::fromString('1011')->shiftRight(-1);
+    }
+
+    public function testCircularShiftWrapsAround(): void
+    {
+        $bits = BitStringImmutable::fromString('1011');
+        $this->assertEquals('0111', $bits->shiftLeft(5, true)->toString());
+        $this->assertEquals('1101', $bits->shiftRight(5, true)->toString());
+    }
+
     public function testRotateLeft(): void
     {
         $bits = BitStringImmutable::fromString('10110101');

@@ -83,6 +83,31 @@ class BitStringTest extends TestCase
         $this->assertEquals('00101101', $bits->toString());
     }
 
+    public function testShiftRightByZeroKeepsBits(): void
+    {
+        $bits = BitString::fromString('1011');
+        $bits->shiftRight(0);
+
+        $this->assertEquals('1011', $bits->toString());
+    }
+
+    public function testShiftByLengthGivesZeros(): void
+    {
+        $left = BitString::fromString('1011');
+        $left->shiftLeft(4);
+        $right = BitString::fromString('1011');
+        $right->shiftRight(6);
+
+        $this->assertEquals('0000', $left->toString());
+        $this->assertEquals('0000', $right->toString());
+    }
+
+    public function testShiftNegativeThrows(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        BitString::fromString('1011')->shiftLeft(-2);
+    }
+
     public function testRotateLeftMutatesInstance(): void
     {
         $bits = BitString::fromString('10110101');

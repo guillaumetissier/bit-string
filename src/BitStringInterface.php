@@ -81,20 +81,26 @@ interface BitStringInterface extends \Stringable
     public function not(): self;
 
     /**
-     * Shift bits to the left.
+     * Shift bits to the left, filling with 0s on the right.
+     * Shifting by the length or more gives all 0s (unless circular).
      * Note: Returns new instance for immutable, same instance for mutable.
      *
      * @param int  $positions Number of positions to shift
      * @param bool $circular  Whether to perform circular shift (rotate)
+     *
+     * @throws \InvalidArgumentException If positions is negative and the shift is not circular
      */
     public function shiftLeft(int $positions, bool $circular = false): self;
 
     /**
-     * Shift bits to the right.
+     * Shift bits to the right, filling with 0s on the left.
+     * Shifting by the length or more gives all 0s (unless circular).
      * Note: Returns new instance for immutable, same instance for mutable.
      *
      * @param int  $positions Number of positions to shift
      * @param bool $circular  Whether to perform circular shift (rotate)
+     *
+     * @throws \InvalidArgumentException If positions is negative and the shift is not circular
      */
     public function shiftRight(int $positions, bool $circular = false): self;
 
