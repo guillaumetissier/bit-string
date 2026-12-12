@@ -89,6 +89,18 @@ final class OctalConverter implements ConverterInterface
         return $this;
     }
 
+    /**
+     * Set whether to add the "0o" prefix to the output.
+     * Returns a modified copy and leaves this converter unchanged; setPrefix() changes this converter instead.
+     */
+    public function withPrefix(bool $addPrefix = true): self
+    {
+        $copy = clone $this;
+        $copy->setPrefix($addPrefix);
+
+        return $copy;
+    }
+
     private function oct2bin(mixed $value): string
     {
         if (!is_string($value)) {

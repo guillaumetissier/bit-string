@@ -12,8 +12,6 @@ use PHPUnit\Framework\TestCase;
 
 class DecimalConverterTest extends TestCase
 {
-    use CapturesDeprecationsTrait;
-
     #[DataProvider('dataToBitString')]
     public function testToBitString(int $value, ?int $width, string $expected): void
     {
@@ -128,10 +126,8 @@ class DecimalConverterTest extends TestCase
     public function testSetWidth(?int $initial, ?int $width, int $value, string $expected): void
     {
         $converter = new DecimalConverter($initial);
-        [$result, $deprecations] = $this->captureDeprecations(static fn () => $converter->setWidth($width));
 
-        $this->assertSame($converter, $result);
-        $this->assertSame([], $deprecations);
+        $this->assertSame($converter, $converter->setWidth($width));
         $this->assertSame($expected, $converter->toBitString($value)->toString());
     }
 
@@ -145,19 +141,24 @@ class DecimalConverterTest extends TestCase
     }
 
     #[DataProvider('dataWithWidth')]
-    public function testWithWidth(?int $initial, ?int $width, int $value, string $expected): void
+    public function testWithWidth(?int $initial, ?int $width, int $value, string $expected, string $unchanged): void
     {
         $converter = new DecimalConverter($initial);
-        [$result, $deprecations] = $this->captureDeprecations(static fn () => $converter->withWidth($width));
+        $result = $converter->withWidth($width);
 
-        $this->assertSame($converter, $result);
-        $this->assertDeprecatedFor($deprecations, DecimalConverter::class, 'withWidth', 'setWidth');
-        $this->assertSame($expected, $converter->toBitString($value)->toString());
+        $this->assertInstanceOf(DecimalConverter::class, $result);
+        $this->assertNotSame($converter, $result);
+        $this->assertSame($expected, $result->toBitString($value)->toString());
+        $this->assertSame($unchanged, $converter->toBitString($value)->toString());
     }
 
     public static function dataWithWidth(): \Generator
     {
-        yield from self::dataSetWidth();
+        yield 'set a width' => [null, 8, 5, '00000101', '101'];
+        yield 'change the width' => [4, 8, 5, '00000101', '0101'];
+        yield 'reduce the width' => [8, 4, 5, '0101', '00000101'];
+        yield 'remove the width' => [8, null, 5, '101', '00000101'];
+        yield 'keep no width' => [null, null, 5, '101', '101'];
     }
 
     #[DataProvider('dataRoundTrip')]

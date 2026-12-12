@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0] - 2026-12-12
+
+### Added
+- `OctalConverter::withPrefix()`, like the other `with*()` methods
+
+### Changed
+- **Breaking:** the `with*()` methods of the converters (`HexConverter::withPrefix()`, `DecimalConverter::withWidth()`, `CodewordConverter::withWordLength()` and `CodewordConverter::withPadding()`) now leave the converter unchanged and return a modified copy. In 1.x they changed the converter itself and returned it (deprecated since 1.6.0). To upgrade, replace a call whose result is not used, such as `$converter->withPrefix(true);`, with the matching `set*()` method, which keeps the 1.x behavior
+- README: documents the `with*()` and `set*()` methods, with an upgrade note
+
+### Removed
+- The `E_USER_DEPRECATED` notice triggered by the `with*()` methods since 1.6.0
+
 ## [1.8.0] - 2026-12-12
 
 ### Added

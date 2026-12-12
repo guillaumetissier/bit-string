@@ -12,8 +12,6 @@ use PHPUnit\Framework\TestCase;
 
 class CodewordConverterTest extends TestCase
 {
-    use CapturesDeprecationsTrait;
-
     /**
      * @param array<string> $codewords
      */
@@ -148,10 +146,8 @@ class CodewordConverterTest extends TestCase
     public function testSetWordLength(int $initial, int $wordLength, string $bits, array $expected): void
     {
         $converter = new CodewordConverter($initial);
-        [$result, $deprecations] = $this->captureDeprecations(static fn () => $converter->setWordLength($wordLength));
 
-        $this->assertSame($converter, $result);
-        $this->assertSame([], $deprecations);
+        $this->assertSame($converter, $converter->setWordLength($wordLength));
         $this->assertSame($expected, $converter->fromBitString(BitString::fromString($bits)));
     }
 
@@ -165,21 +161,28 @@ class CodewordConverterTest extends TestCase
 
     /**
      * @param array<string> $expected
+     * @param array<string> $unchanged
      */
     #[DataProvider('dataWithWordLength')]
-    public function testWithWordLength(int $initial, int $wordLength, string $bits, array $expected): void
+    public function testWithWordLength(int $initial, int $wordLength, string $bits, array $expected, array $unchanged): void
     {
-        $converter = new CodewordConverter($initial);
-        [$result, $deprecations] = $this->captureDeprecations(static fn () => $converter->withWordLength($wordLength));
+        $bitString = BitString::fromString($bits);
+        $converter = new CodewordConverter($initial, false);
+        $result = $converter->withWordLength($wordLength);
 
-        $this->assertSame($converter, $result);
-        $this->assertDeprecatedFor($deprecations, CodewordConverter::class, 'withWordLength', 'setWordLength');
-        $this->assertSame($expected, $converter->fromBitString(BitString::fromString($bits)));
+        $this->assertInstanceOf(CodewordConverter::class, $result);
+        $this->assertNotSame($converter, $result);
+        $this->assertSame($expected, $result->fromBitString($bitString));
+        $this->assertSame($unchanged, $converter->fromBitString($bitString));
     }
 
     public static function dataWithWordLength(): \Generator
     {
-        yield from self::dataSetWordLength();
+        yield 'from 8 to 2' => [8, 2, '10110101', ['10', '11', '01', '01'], ['10110101']];
+        yield 'from 2 to 4' => [2, 4, '10110101', ['1011', '0101'], ['10', '11', '01', '01']];
+        yield 'from 4 to 8' => [4, 8, '10110101', ['10110101'], ['1011', '0101']];
+        yield 'same word length' => [4, 4, '10110101', ['1011', '0101'], ['1011', '0101']];
+        yield 'padding setting kept in the copy' => [4, 8, '101101', ['101101'], ['1011', '01']];
     }
 
     /**
@@ -189,10 +192,8 @@ class CodewordConverterTest extends TestCase
     public function testSetPadding(bool $initial, bool $pad, string $bits, array $expected): void
     {
         $converter = new CodewordConverter(4, $initial);
-        [$result, $deprecations] = $this->captureDeprecations(static fn () => $converter->setPadding($pad));
 
-        $this->assertSame($converter, $result);
-        $this->assertSame([], $deprecations);
+        $this->assertSame($converter, $converter->setPadding($pad));
         $this->assertSame($expected, $converter->fromBitString(BitString::fromString($bits)));
     }
 
@@ -206,21 +207,27 @@ class CodewordConverterTest extends TestCase
 
     /**
      * @param array<string> $expected
+     * @param array<string> $unchanged
      */
     #[DataProvider('dataWithPadding')]
-    public function testWithPadding(bool $initial, bool $pad, string $bits, array $expected): void
+    public function testWithPadding(bool $initial, bool $pad, string $bits, array $expected, array $unchanged): void
     {
+        $bitString = BitString::fromString($bits);
         $converter = new CodewordConverter(4, $initial);
-        [$result, $deprecations] = $this->captureDeprecations(static fn () => $converter->withPadding($pad));
+        $result = $converter->withPadding($pad);
 
-        $this->assertSame($converter, $result);
-        $this->assertDeprecatedFor($deprecations, CodewordConverter::class, 'withPadding', 'setPadding');
-        $this->assertSame($expected, $converter->fromBitString(BitString::fromString($bits)));
+        $this->assertInstanceOf(CodewordConverter::class, $result);
+        $this->assertNotSame($converter, $result);
+        $this->assertSame($expected, $result->fromBitString($bitString));
+        $this->assertSame($unchanged, $converter->fromBitString($bitString));
     }
 
     public static function dataWithPadding(): \Generator
     {
-        yield from self::dataSetPadding();
+        yield 'enable padding' => [false, true, '101101', ['1011', '0100'], ['1011', '01']];
+        yield 'disable padding' => [true, false, '101101', ['1011', '01'], ['1011', '0100']];
+        yield 'keep padding' => [true, true, '101101', ['1011', '0100'], ['1011', '0100']];
+        yield 'exact match is not padded' => [false, true, '10110101', ['1011', '0101'], ['1011', '0101']];
     }
 
     /**
