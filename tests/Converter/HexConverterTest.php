@@ -15,10 +15,13 @@ class HexConverterTest extends TestCase
 {
     use CapturesDeprecationsTrait;
 
+    /**
+     * @param array<string>|null $acceptedPrefixes
+     */
     #[DataProvider('dataToBitString')]
-    public function testToBitString(string $hex, string $expected): void
+    public function testToBitString(string $hex, string $expected, ?array $acceptedPrefixes = null): void
     {
-        $bits = (new HexConverter())->toBitString($hex);
+        $bits = self::converter($acceptedPrefixes)->toBitString($hex);
 
         $this->assertInstanceOf(BitString::class, $bits);
         $this->assertSame($expected, $bits->toString());
@@ -41,12 +44,28 @@ class HexConverterTest extends TestCase
         yield 'prefix then 0 then x digit' => ['0x0A', '00001010'];
         yield 'all digits' => ['0123456789ABCDEF', '0000000100100011010001010110011110001001101010111100110111101111'];
         yield '16 digits' => ['FFFFFFFFFFFFFFFF', str_repeat('1', 64)];
+        yield 'default prefixes given explicitly' => ['0xB5', '10110101', ['0x', '0X']];
+        yield 'prefix #' => ['#B5', '10110101', ['#']];
+        yield 'prefix $' => ['$B5', '10110101', ['$']];
+        yield 'prefix \\x' => ['\\xB5', '10110101', ['\\x']];
+        yield 'several prefixes, first one' => ['#B5', '10110101', ['#', '0x']];
+        yield 'several prefixes, second one' => ['0xB5', '10110101', ['#', '0x']];
+        yield 'prefix # then leading zeros' => ['#00FF', '0000000011111111', ['#']];
+        yield 'no prefix accepted, digits only' => ['B5', '10110101', []];
+        yield 'custom prefixes, digits only' => ['B5', '10110101', ['#']];
+        yield 'longest prefix first' => ['0xB5', '10110101', ['0', '0x']];
+        yield 'prefix 0: removed when digits follow' => ['0B5', '10110101', ['0']];
+        yield 'prefix 0: kept when alone' => ['0', '0000', ['0']];
+        yield 'prefix 0: only one removed' => ['00', '0000', ['0']];
     }
 
+    /**
+     * @param array<string>|null $acceptedPrefixes
+     */
     #[DataProvider('dataToBitStringImmutable')]
-    public function testToBitStringImmutable(string $hex, string $expected): void
+    public function testToBitStringImmutable(string $hex, string $expected, ?array $acceptedPrefixes = null): void
     {
-        $bits = (new HexConverter())->toBitStringImmutable($hex);
+        $bits = self::converter($acceptedPrefixes)->toBitStringImmutable($hex);
 
         $this->assertInstanceOf(BitStringImmutable::class, $bits);
         $this->assertSame($expected, $bits->toString());
@@ -57,12 +76,15 @@ class HexConverterTest extends TestCase
         yield from self::dataToBitString();
     }
 
+    /**
+     * @param array<string>|null $acceptedPrefixes
+     */
     #[DataProvider('dataToBitStringException')]
-    public function testToBitStringException(mixed $value, string $message): void
+    public function testToBitStringException(mixed $value, string $message, ?array $acceptedPrefixes = null): void
     {
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage($message);
-        (new HexConverter())->toBitString($value);
+        self::converter($acceptedPrefixes)->toBitString($value);
     }
 
     public static function dataToBitStringException(): \Generator
@@ -78,19 +100,73 @@ class HexConverterTest extends TestCase
         yield 'double prefix' => ['0x0xB5', 'Invalid hexadecimal string'];
         yield 'leading space' => [' B5', 'Invalid hexadecimal string'];
         yield 'trailing newline' => ["B5\n", 'Invalid hexadecimal string'];
+        yield 'prefix not accepted' => ['#B5', 'Invalid hexadecimal string'];
+        yield 'default prefix no longer accepted' => ['0xB5', 'Invalid hexadecimal string', ['#']];
+        yield 'no prefix accepted' => ['0xB5', 'Invalid hexadecimal string', []];
+        yield 'custom prefix only' => ['#', 'Invalid hexadecimal string', ['#']];
+        yield 'custom prefix twice' => ['##B5', 'Invalid hexadecimal string', ['#']];
+        yield 'prefixes are case-sensitive' => ['0XB5', 'Invalid hexadecimal string', ['0x']];
     }
 
+    /**
+     * @param array<string>|null $acceptedPrefixes
+     */
     #[DataProvider('dataToBitStringImmutableException')]
-    public function testToBitStringImmutableException(mixed $value, string $message): void
+    public function testToBitStringImmutableException(mixed $value, string $message, ?array $acceptedPrefixes = null): void
     {
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage($message);
-        (new HexConverter())->toBitStringImmutable($value);
+        self::converter($acceptedPrefixes)->toBitStringImmutable($value);
     }
 
     public static function dataToBitStringImmutableException(): \Generator
     {
         yield from self::dataToBitStringException();
+    }
+
+    /**
+     * @param array<mixed> $acceptedPrefixes
+     */
+    #[DataProvider('dataConstructException')]
+    public function testConstructException(array $acceptedPrefixes): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('Each accepted prefix must be a non-empty string');
+        new HexConverter(false, $acceptedPrefixes);
+    }
+
+    public static function dataConstructException(): \Generator
+    {
+        yield 'empty prefix' => [['']];
+        yield 'int prefix' => [[0]];
+        yield 'null prefix' => [[null]];
+        yield 'one invalid among valid ones' => [['0x', '']];
+    }
+
+    /**
+     * @param array<mixed>|null $acceptedPrefixes
+     * @param list<string>      $expected
+     */
+    #[DataProvider('dataGetAcceptedPrefixes')]
+    public function testGetAcceptedPrefixes(?array $acceptedPrefixes, array $expected): void
+    {
+        $this->assertSame($expected, self::converter($acceptedPrefixes)->getAcceptedPrefixes());
+    }
+
+    public static function dataGetAcceptedPrefixes(): \Generator
+    {
+        yield 'default' => [null, ['0x', '0X']];
+        yield 'custom, order kept' => [['#', '0x', '$'], ['#', '0x', '$']];
+        yield 'keys are dropped' => [['a' => '#'], ['#']];
+        yield 'none' => [[], []];
+    }
+
+    /**
+     * @param array<mixed>|null $acceptedPrefixes
+     */
+    private static function converter(?array $acceptedPrefixes): HexConverter
+    {
+        return null === $acceptedPrefixes ? new HexConverter() : new HexConverter(acceptedPrefixes: $acceptedPrefixes);
     }
 
     #[DataProvider('dataFromBitString')]

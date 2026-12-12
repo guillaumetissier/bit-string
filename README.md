@@ -5,7 +5,7 @@ A PHP library for manipulating bit strings with both mutable and immutable imple
 ## Features
 
 - **Two implementations**: Mutable (`BitString`) and Immutable (`BitStringImmutable`)
-- **Flexible conversion system**: Pluggable converters for different formats
+- **Flexible conversion system**: Pluggable converters for binary, hexadecimal, octal, decimal, codeword and bit array formats
 - **Sanitizers**: Remove spaces and separators from user input before converting it
 - **Bitwise operations**: AND, OR, XOR, NOT, shifts, rotations, padding
 - **Type-safe**: Full type hints and strict typing
@@ -42,6 +42,7 @@ $ones = BitStringImmutable::ones(8);    // '11111111'
 use Guillaumetissier\BitString\Converter\BinaryConverter;
 use Guillaumetissier\BitString\Converter\BitsConverter;
 use Guillaumetissier\BitString\Converter\HexConverter;
+use Guillaumetissier\BitString\Converter\OctalConverter;
 use Guillaumetissier\BitString\Converter\DecimalConverter;
 use Guillaumetissier\BitString\Converter\CodewordConverter;
 
@@ -60,6 +61,20 @@ $hex = $hexConverter->fromBitString($bits);                   // 'B5'
 // With prefix
 $hexConverter->setPrefix(true);
 $hex = $hexConverter->fromBitString($bits);                   // '0xB5'
+
+// Other accepted prefixes (default: ['0x', '0X'])
+$cssConverter = new HexConverter(acceptedPrefixes: ['#']);
+$bits = $cssConverter->toBitString('#FF8000');               // '111111111000000000000000'
+
+// Octal: each digit gives 3 bits
+$octConverter = new OctalConverter();
+$bits = $octConverter->toBitString('0o755');                  // '111101101'
+$octal = $octConverter->fromBitString($bits);                // '755'
+$octal = $octConverter->setPrefix(true)->fromBitString($bits); // '0o755'
+
+// The C-style prefix 0 is only accepted on request
+$cConverter = new OctalConverter(acceptedPrefixes: ['0o', '0O', '0']);
+$bits = $cConverter->toBitString('0755');                     // '111101101' (9 bits, not 12)
 
 // Decimal
 $decConverter = new DecimalConverter();
@@ -89,6 +104,8 @@ $array = $bitsConverter->fromBitString($bits);                // [1, 0, 1, 1]
 
 The `set*()` methods (`setPrefix()`, `setWidth()`, `setWordLength()`, `setPadding()`) change the converter itself and return it. The older `with*()` methods do the same, but they are deprecated since 1.6.0: in 2.0.0, `withPrefix()`, `withWidth()`, `withWordLength()` and `withPadding()` will leave the converter unchanged and return a modified copy.
 
+`HexConverter` and `OctalConverter` take the prefixes they accept in front of the digits as their second constructor parameter (`acceptedPrefixes`); by default `0x` / `0X` and `0o` / `0O`. At most one prefix is removed, the longest one first, and only if digits follow it. Each digit counts, leading zeros included: `'0755'` gives 12 bits. This is why the C-style octal prefix `0` is not accepted by default: once accepted, `'0755'` gives 9 bits (prefix `0`, then `755`), while `'0'` alone is still read as the digit 0. `fromBitString()` always writes `0x` or `0o` when `setPrefix(true)` is used.
+
 ### Sanitizers
 
 `BitString::fromString()` and the converters are strict: a space, a newline or a separator makes them throw. To accept formatted input, clean it first with a sanitizer:
@@ -97,15 +114,20 @@ The `set*()` methods (`setPrefix()`, `setWidth()`, `setWordLength()`, `setPaddin
 use Guillaumetissier\BitString\BitString;
 use Guillaumetissier\BitString\Converter\CodewordConverter;
 use Guillaumetissier\BitString\Converter\HexConverter;
+use Guillaumetissier\BitString\Converter\OctalConverter;
 use Guillaumetissier\BitString\Sanitizer\BinarySanitizer;
 use Guillaumetissier\BitString\Sanitizer\CodewordSanitizer;
 use Guillaumetissier\BitString\Sanitizer\HexSanitizer;
+use Guillaumetissier\BitString\Sanitizer\OctalSanitizer;
 
 $binary = (new BinarySanitizer())->sanitize(" 1011 0101\n");  // '10110101'
 $bits = BitString::fromString($binary);
 
 $hex = (new HexSanitizer())->sanitize(' 0Xb5:ff ');          // '0xB5FF'
 $bits = (new HexConverter())->toBitString($hex);             // '1011010111111111'
+
+$octal = (new OctalSanitizer())->sanitize(' 0O7_55 ');        // '0o755'
+$bits = (new OctalConverter())->toBitString($octal);         // '111101101'
 
 $codewords = (new CodewordSanitizer())->sanitize([' 1011', '01_01']); // ['1011', '0101']
 $bits = (new CodewordConverter(4))->toBitString($codewords);          // '10110101'
@@ -114,7 +136,7 @@ $bits = (new CodewordConverter(4))->toBitString($codewords);          // '101101
 $binary = (new BinarySanitizer([',']))->sanitize('1011,0101'); // '10110101'
 ```
 
-By default, the sanitizers remove whitespace (space, tab, `\r`, `\n`), `_`, `-`, `:` and `.`; `HexSanitizer` also writes the digits in uppercase and the prefix as `0x`. They remove nothing else: an invalid character such as `2` or the letter `O` stays in place, so the converter still throws instead of silently giving a wrong value. A separator cannot contain a character of the format (`0` or `1`, or a hexadecimal digit, `x` or `X`).
+By default, the sanitizers remove whitespace (space, tab, `\r`, `\n`), `_`, `-`, `:` and `.`; `HexSanitizer` also writes the digits `a`-`f` in uppercase and the prefix `0X` as `0x`, and `OctalSanitizer` writes the prefix `0O` as `0o`; any other prefix, such as `#`, is kept as it is. They remove nothing else: an invalid character such as `2` or the letter `O` stays in place, so the converter still throws instead of silently giving a wrong value. A separator cannot contain a character of the format (`0` or `1`; a hexadecimal digit, `x` or `X`; an octal digit, `o` or `O`).
 
 ### Mutable vs Immutable
 
