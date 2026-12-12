@@ -102,7 +102,20 @@ $array = $bitsConverter->fromBitString($bits);                // [1, 0, 1, 1]
 
 `BitsConverter` accepts `0`, `1`, `'0'`, `'1'`, `true`, `false`, `0.0` and `1.0` as bits; any other value (`2`, `'11'`, `'abc'`, `1.5`, …) throws an `InvalidArgumentException`.
 
-The `set*()` methods (`setPrefix()`, `setWidth()`, `setWordLength()`, `setPadding()`) change the converter itself and return it. The older `with*()` methods do the same, but they are deprecated since 1.6.0: in 2.0.0, `withPrefix()`, `withWidth()`, `withWordLength()` and `withPadding()` will leave the converter unchanged and return a modified copy.
+The `set*()` methods (`setPrefix()`, `setWidth()`, `setWordLength()`, `setPadding()`) change the converter itself and return it. The `with*()` methods (`withPrefix()`, `withWidth()`, `withWordLength()`, `withPadding()`) leave the converter unchanged and return a modified copy:
+
+```php
+$bits = BitString::fromString('10110101');
+$hexConverter = new HexConverter();
+$prefixed = $hexConverter->withPrefix();          // a new HexConverter
+$prefixed->fromBitString($bits);                  // '0xB5'
+$hexConverter->fromBitString($bits);              // 'B5': unchanged
+
+$hexConverter->setPrefix();                       // changes $hexConverter
+$hexConverter->fromBitString($bits);              // '0xB5'
+```
+
+> **Upgrading from 1.x:** before 2.0.0, the `with*()` methods changed the converter itself (deprecated since 1.6.0). If your code calls them without using the returned value, such as `$converter->withPrefix(true);`, replace them with the `set*()` methods, which keep the 1.x behavior.
 
 `HexConverter` and `OctalConverter` take the prefixes they accept in front of the digits as their second constructor parameter (`acceptedPrefixes`); by default `0x` / `0X` and `0o` / `0O`. At most one prefix is removed, the longest one first, and only if digits follow it. Each digit counts, leading zeros included: `'0755'` gives 12 bits. This is why the C-style octal prefix `0` is not accepted by default: once accepted, `'0755'` gives 9 bits (prefix `0`, then `755`), while `'0'` alone is still read as the digit 0. `fromBitString()` always writes `0x` or `0o` when `setPrefix(true)` is used.
 

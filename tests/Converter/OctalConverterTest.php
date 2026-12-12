@@ -161,6 +161,29 @@ class OctalConverterTest extends TestCase
         yield 'keep no prefix' => [false, false, '755'];
     }
 
+    #[DataProvider('dataWithPrefix')]
+    public function testWithPrefix(bool $initial, ?bool $addPrefix, string $expected, string $unchanged): void
+    {
+        $bits = BitString::fromString('111101101');
+        $converter = new OctalConverter($initial, ['0']);
+        $result = null === $addPrefix ? $converter->withPrefix() : $converter->withPrefix($addPrefix);
+
+        $this->assertInstanceOf(OctalConverter::class, $result);
+        $this->assertNotSame($converter, $result);
+        $this->assertSame($expected, $result->fromBitString($bits));
+        $this->assertSame($unchanged, $converter->fromBitString($bits));
+        $this->assertSame(['0'], $result->getAcceptedPrefixes());
+    }
+
+    public static function dataWithPrefix(): \Generator
+    {
+        yield 'default argument adds the prefix' => [false, null, '0o755', '755'];
+        yield 'add the prefix' => [false, true, '0o755', '755'];
+        yield 'remove the prefix' => [true, false, '755', '0o755'];
+        yield 'keep the prefix' => [true, true, '0o755', '0o755'];
+        yield 'keep no prefix' => [false, false, '755', '755'];
+    }
+
     /**
      * @param array<mixed> $acceptedPrefixes
      */

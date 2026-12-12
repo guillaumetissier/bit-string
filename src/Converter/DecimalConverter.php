@@ -74,17 +74,16 @@ final class DecimalConverter implements ConverterInterface
 
     /**
      * Set the fixed width for output (padding with zeros).
-     * Changes this converter and returns it, like setWidth().
+     * Returns a modified copy and leaves this converter unchanged; setWidth() changes this converter instead.
      *
      * @param int|null $width Width in bits, null for minimum width
-     *
-     * @deprecated since 1.6.0, use setWidth() instead: in 2.0.0, withWidth() will leave this converter unchanged and return a modified copy
      */
     public function withWidth(?int $width): self
     {
-        @trigger_error(sprintf('Since guillaumetissier/bit-string 1.6.0: %s::withWidth() is deprecated, use setWidth() instead; in 2.0.0 it will return a modified copy and leave the converter unchanged.', self::class), \E_USER_DEPRECATED);
+        $copy = clone $this;
+        $copy->setWidth($width);
 
-        return $this->setWidth($width);
+        return $copy;
     }
 
     private function dec2bin(mixed $value): string

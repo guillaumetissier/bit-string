@@ -89,15 +89,14 @@ final class HexConverter implements ConverterInterface
 
     /**
      * Set whether to add the "0x" prefix to the output.
-     * Changes this converter and returns it, like setPrefix().
-     *
-     * @deprecated since 1.6.0, use setPrefix() instead: in 2.0.0, withPrefix() will leave this converter unchanged and return a modified copy
+     * Returns a modified copy and leaves this converter unchanged; setPrefix() changes this converter instead.
      */
     public function withPrefix(bool $addPrefix = true): self
     {
-        @trigger_error(sprintf('Since guillaumetissier/bit-string 1.6.0: %s::withPrefix() is deprecated, use setPrefix() instead; in 2.0.0 it will return a modified copy and leave the converter unchanged.', self::class), \E_USER_DEPRECATED);
+        $copy = clone $this;
+        $copy->setPrefix($addPrefix);
 
-        return $this->setPrefix($addPrefix);
+        return $copy;
     }
 
     private function hex2bin(mixed $value): string

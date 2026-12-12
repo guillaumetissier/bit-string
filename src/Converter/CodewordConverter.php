@@ -87,17 +87,16 @@ final class CodewordConverter implements ConverterInterface
 
     /**
      * Set the length of each codeword.
-     * Changes this converter and returns it, like setWordLength().
+     * Returns a modified copy and leaves this converter unchanged; setWordLength() changes this converter instead.
      *
      * @param int $wordLength Length in bits
-     *
-     * @deprecated since 1.6.0, use setWordLength() instead: in 2.0.0, withWordLength() will leave this converter unchanged and return a modified copy
      */
     public function withWordLength(int $wordLength): self
     {
-        @trigger_error(sprintf('Since guillaumetissier/bit-string 1.6.0: %s::withWordLength() is deprecated, use setWordLength() instead; in 2.0.0 it will return a modified copy and leave the converter unchanged.', self::class), \E_USER_DEPRECATED);
+        $copy = clone $this;
+        $copy->setWordLength($wordLength);
 
-        return $this->setWordLength($wordLength);
+        return $copy;
     }
 
     /**
@@ -113,15 +112,14 @@ final class CodewordConverter implements ConverterInterface
 
     /**
      * Set whether to pad the last codeword with zeros.
-     * Changes this converter and returns it, like setPadding().
-     *
-     * @deprecated since 1.6.0, use setPadding() instead: in 2.0.0, withPadding() will leave this converter unchanged and return a modified copy
+     * Returns a modified copy and leaves this converter unchanged; setPadding() changes this converter instead.
      */
     public function withPadding(bool $pad): self
     {
-        @trigger_error(sprintf('Since guillaumetissier/bit-string 1.6.0: %s::withPadding() is deprecated, use setPadding() instead; in 2.0.0 it will return a modified copy and leave the converter unchanged.', self::class), \E_USER_DEPRECATED);
+        $copy = clone $this;
+        $copy->setPadding($pad);
 
-        return $this->setPadding($pad);
+        return $copy;
     }
 
     /**
